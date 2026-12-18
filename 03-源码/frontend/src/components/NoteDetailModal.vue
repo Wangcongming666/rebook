@@ -390,7 +390,7 @@ async function submitReport() {
   })
   reportVisible.value = false
   reportDetail.value = ''
-  ElMessage.success('已收到举报，管理员将尽快核实处理')
+  ElMessage.success('已收到举报，审核员将尽快核实处理')
 }
 </script>
 

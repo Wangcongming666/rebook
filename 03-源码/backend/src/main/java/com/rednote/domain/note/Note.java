@@ -68,6 +68,13 @@ public class Note {
         transitionTo(NoteStatus.REJECTED, reason.trim());
     }
 
+    public void escalate(String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "上报管理员必须填写存疑说明");
+        }
+        transitionTo(NoteStatus.ESCALATED, reason.trim());
+    }
+
     public void appeal(String reason) {
         if (reason == null || reason.isBlank()) {
             throw new BizException(ErrorCode.BAD_REQUEST, "申诉必须说明理由");

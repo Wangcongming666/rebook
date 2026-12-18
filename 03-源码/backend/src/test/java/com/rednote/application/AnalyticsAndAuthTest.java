@@ -59,6 +59,7 @@ class AnalyticsAndAuthTest {
         when(analyticsRepository.countDailyActiveUsers(any(LocalDate.class))).thenReturn(28L);
         when(noteRepository.countAll()).thenReturn(60L);
         when(noteRepository.countByStatus(NoteStatus.PUBLISHED)).thenReturn(45L);
+        when(noteRepository.countByStatus(NoteStatus.ESCALATED)).thenReturn(2L);
         when(noteRepository.countByStatus(NoteStatus.PENDING_REVIEW)).thenReturn(3L);
         when(noteRepository.countByStatus(NoteStatus.APPEALING)).thenReturn(1L);
         when(noteRepository.countByStatus(NoteStatus.REJECTED)).thenReturn(4L);
@@ -71,7 +72,8 @@ class AnalyticsAndAuthTest {
         assertEquals(28L, vo.dailyActiveUsers());
         assertEquals(60L, vo.totalNotes());
         assertEquals(45L, vo.publishedNotes());
-        assertEquals(4L, vo.pendingNotes());
+        assertEquals(6L, vo.pendingNotes());
+        assertEquals(2L, vo.escalatedNotes());
         assertEquals(5L, vo.rejectedNotes());
         assertEquals(90.0, vo.approvalRate());
     }

@@ -85,4 +85,17 @@ class NoteStateMachineTest {
         // 100*0.1 + 10*3 + 5*5 + 2*4 = 10 + 30 + 25 + 8 = 73.0
         assertEquals(73.0, note.recalculateHotScore());
     }
+
+    @Test
+    void shouldSupportEscalateToAdminAndFinalDecision() {
+        Note note = draftNote();
+        note.submitForReview();
+        note.escalate("涉及医疗养生专业表述，需管理员终审");
+        assertEquals(NoteStatus.ESCALATED, note.getStatus());
+        assertEquals("涉及医疗养生专业表述，需管理员终审", note.getRejectReason());
+
+        note.approve();
+        assertEquals(NoteStatus.PUBLISHED, note.getStatus());
+        assertNull(note.getRejectReason());
+    }
 }

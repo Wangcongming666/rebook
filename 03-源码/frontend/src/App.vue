@@ -25,18 +25,18 @@
           </svg>
           <span>用户权限</span>
         </button>
-        <div class="nav-group-label" style="margin-top: 10px">内容监管</div>
+        <div class="nav-group-label" style="margin-top: 10px">上报终审</div>
         <button class="nav-row" :class="{ active: route.path === '/reviewer/queue' }" @click="router.push('/reviewer/queue')">
           <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
             <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" />
           </svg>
-          <span>审核队列</span>
+          <span>笔记终审</span>
         </button>
         <button class="nav-row" :class="{ active: route.path === '/reviewer/reports' }" @click="router.push('/reviewer/reports')">
           <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
             <path d="M12 9v4M12 17h.01M10.3 4.3L2.8 17.5a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z" stroke-linecap="round" />
           </svg>
-          <span>举报处置</span>
+          <span>举报终审</span>
         </button>
         <button class="nav-row" :class="{ active: route.path === '/' }" @click="router.push('/')">
           <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
@@ -177,12 +177,12 @@
             <path d="M16.5 8.5l2 2 3-3.5" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </button>
-        <button class="m-tab" :class="{ active: route.path === '/reviewer/queue' }" @click="router.push('/reviewer/queue')" aria-label="审核队列">
+        <button class="m-tab" :class="{ active: route.path === '/reviewer/queue' }" @click="router.push('/reviewer/queue')" aria-label="笔记终审">
           <svg class="m-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
             <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" />
           </svg>
         </button>
-        <button class="m-tab" :class="{ active: route.path === '/reviewer/reports' }" @click="router.push('/reviewer/reports')" aria-label="举报处置">
+        <button class="m-tab" :class="{ active: route.path === '/reviewer/reports' }" @click="router.push('/reviewer/reports')" aria-label="举报终审">
           <svg class="m-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
             <path d="M12 9v4M12 17h.01M10.3 4.3L2.8 17.5a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z" stroke-linecap="round" />
           </svg>

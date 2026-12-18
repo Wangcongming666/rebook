@@ -25,6 +25,10 @@
         <div class="kpi-label">待审 / 申诉积压</div>
         <div class="kpi-val warn">{{ overview.pendingNotes }}</div>
       </div>
+      <div class="kpi-card clickable" @click="router.push('/reviewer/queue')">
+        <div class="kpi-label">审核员上报待终审</div>
+        <div class="kpi-val danger">{{ overview.escalatedNotes ?? 0 }}</div>
+      </div>
       <div class="kpi-card">
         <div class="kpi-label">全站审核通过率</div>
         <div class="kpi-val ok">{{ overview.approvalRate }}%</div>
@@ -47,10 +51,12 @@
 
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import * as echarts from 'echarts'
 import { ElMessage } from 'element-plus'
 import http from '../api/http'
 
+const router = useRouter()
 const overview = ref<any>(null)
 const trendEl = ref<HTMLElement | null>(null)
 const topicEl = ref<HTMLElement | null>(null)
@@ -106,11 +112,14 @@ onMounted(loadPlatform)
 .workspace-page { max-width: 1200px; margin: 0 auto; }
 .ws-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
 .ws-sub { font-size: 13px; color: var(--xhs-muted); margin-top: 6px; }
-.kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 20px; }
-.kpi-card { background: var(--xhs-surface); border: 1px solid var(--xhs-border); padding: 20px; border-radius: 16px; }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.kpi-card { background: var(--xhs-surface); border: 1px solid var(--xhs-border); padding: 20px; border-radius: 16px; transition: border-color 0.15s, transform 0.15s; }
+.kpi-card.clickable { cursor: pointer; }
+.kpi-card.clickable:hover { border-color: var(--xhs-red); transform: translateY(-1px); }
 .kpi-label { font-size: 13px; color: var(--xhs-muted); }
 .kpi-val { font-size: 30px; font-weight: 800; margin-top: 8px; color: var(--xhs-text); }
 .kpi-val.warn { color: #f59e0b; }
+.kpi-val.danger { color: #ff2442; }
 .kpi-val.ok { color: #10b981; }
 .charts-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; }
 .chart-card { border-radius: 16px; }

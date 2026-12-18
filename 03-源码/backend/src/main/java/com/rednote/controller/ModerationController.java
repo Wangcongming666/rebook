@@ -22,28 +22,40 @@ public class ModerationController {
     private final ModerationAppService moderationAppService;
 
     @GetMapping("/reviews/pending")
-    public Result<PageResult<Note>> pendingQueue(@RequestParam(defaultValue = "1") int page,
+    public Result<PageResult<Note>> pendingQueue(@RequestParam(required = false) String scope,
+                                                 @RequestParam(defaultValue = "1") int page,
                                                  @RequestParam(defaultValue = "20") int size) {
-        return Result.ok(moderationAppService.listPendingQueue(page, size));
+        return Result.ok(moderationAppService.listPendingQueue(
+                SecurityContextHolderUtil.currentRole(), scope, page, size));
     }
 
     @PostMapping("/reviews/{noteId}")
     public Result<Note> review(@PathVariable Long noteId, @Valid @RequestBody ReviewDecisionCmd cmd) {
-        return Result.ok(moderationAppService.reviewNote(SecurityContextHolderUtil.currentUserId(), noteId, cmd));
+        return Result.ok(moderationAppService.reviewNote(
+                SecurityContextHolderUtil.currentUserId(),
+                SecurityContextHolderUtil.currentRole(),
+                noteId,
+                cmd));
     }
 
     @GetMapping("/reports")
-    public Result<PageResult<Report>> reports(@RequestParam(defaultValue = "PENDING") String status,
+    public Result<PageResult<Report>> reports(@RequestParam(required = false) String status,
                                               @RequestParam(defaultValue = "1") int page,
                                               @RequestParam(defaultValue = "20") int size) {
-        return Result.ok(moderationAppService.listReports(status, page, size));
+        return Result.ok(moderationAppService.listReports(
+                SecurityContextHolderUtil.currentRole(), status, page, size));
     }
 
     @PostMapping("/reports/{reportId}/handle")
     public Result<Void> handleReport(@PathVariable Long reportId,
                                      @RequestParam Long noteId,
                                      @Valid @RequestBody HandleReportCmd cmd) {
-        moderationAppService.handleReport(SecurityContextHolderUtil.currentUserId(), reportId, noteId, cmd);
+        moderationAppService.handleReport(
+                SecurityContextHolderUtil.currentUserId(),
+                SecurityContextHolderUtil.currentRole(),
+                reportId,
+                noteId,
+                cmd);
         return Result.ok();
     }
 }

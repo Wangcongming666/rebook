@@ -38,7 +38,7 @@ public class AnalyticsAppService {
 
     public record PlatformDashboardVO(
             long totalUsers, long dailyActiveUsers, long totalNotes, long publishedNotes,
-            long pendingNotes, long rejectedNotes, double approvalRate,
+            long pendingNotes, long escalatedNotes, long rejectedNotes, double approvalRate,
             List<CreatorDailyStat> dailyTrend,
             List<Topic> hotTopics
     ) {}
@@ -69,8 +69,10 @@ public class AnalyticsAppService {
         long dailyActiveUsers = analyticsRepository.countDailyActiveUsers(today);
         long totalNotes = noteRepository.countAll();
         long published = noteRepository.countByStatus(NoteStatus.PUBLISHED);
+        long escalated = noteRepository.countByStatus(NoteStatus.ESCALATED);
         long pending = noteRepository.countByStatus(NoteStatus.PENDING_REVIEW)
-                + noteRepository.countByStatus(NoteStatus.APPEALING);
+                + noteRepository.countByStatus(NoteStatus.APPEALING)
+                + escalated;
         long rejected = noteRepository.countByStatus(NoteStatus.REJECTED)
                 + noteRepository.countByStatus(NoteStatus.TAKEDOWN);
         double approvalRate = (published + rejected) == 0 ? 100.0
@@ -80,7 +82,7 @@ public class AnalyticsAppService {
                 analyticsRepository.findPlatformDailyTrend(fromDate), null, fromDate, today);
         List<Topic> hotTopics = noteRepository.findHotTopics(8);
         return new PlatformDashboardVO(
-                totalUsers, dailyActiveUsers, totalNotes, published, pending, rejected, approvalRate, trend, hotTopics);
+                totalUsers, dailyActiveUsers, totalNotes, published, pending, escalated, rejected, approvalRate, trend, hotTopics);
     }
 
     /**

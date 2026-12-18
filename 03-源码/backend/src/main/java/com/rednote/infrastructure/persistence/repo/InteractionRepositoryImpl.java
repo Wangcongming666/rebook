@@ -14,6 +14,7 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -175,6 +176,12 @@ public class InteractionRepositoryImpl implements InteractionRepository {
         reportMapper.insert(po);
         r.setId(po.getId());
         return r;
+    }
+
+    @Override
+    public Optional<Report> findReportById(Long reportId) {
+        ReportPO po = reportMapper.selectById(reportId);
+        return po == null ? Optional.empty() : Optional.of(toReportDomain(po));
     }
 
     @Override

@@ -4,6 +4,7 @@ import com.rednote.common.PageResult;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -109,6 +110,7 @@ public interface InteractionRepository {
     List<Comment> findCommentsByNoteId(Long noteId);
 
     Report saveReport(Report report);
+    Optional<Report> findReportById(Long reportId);
     PageResult<Report> findReportsByStatus(String status, int page, int size);
     void updateReportStatus(Long reportId, String status, String handleResult);
 }

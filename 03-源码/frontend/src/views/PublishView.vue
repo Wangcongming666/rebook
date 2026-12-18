@@ -669,6 +669,7 @@
               <el-radio-button value="">全部</el-radio-button>
               <el-radio-button value="PUBLISHED">已发布</el-radio-button>
               <el-radio-button value="PENDING_REVIEW">待审核</el-radio-button>
+              <el-radio-button value="ESCALATED">待管理员终审</el-radio-button>
               <el-radio-button value="DRAFT">草稿</el-radio-button>
               <el-radio-button value="REJECTED">已驳回</el-radio-button>
               <el-radio-button value="APPEALING">申诉中</el-radio-button>
@@ -1189,7 +1190,7 @@ function handleLogout() {
 function statusTagType(s: string) {
   if (s === 'PUBLISHED') return 'success'
   if (s === 'REJECTED' || s === 'TAKEDOWN') return 'danger'
-  if (s === 'PENDING_REVIEW' || s === 'APPEALING') return 'warning'
+  if (s === 'PENDING_REVIEW' || s === 'APPEALING' || s === 'ESCALATED') return 'warning'
   return 'info'
 }
 
@@ -1197,6 +1198,7 @@ function statusText(s: string) {
   const map: Record<string, string> = {
     DRAFT: '草稿',
     PENDING_REVIEW: '待审核',
+    ESCALATED: '待管理员终审',
     PUBLISHED: '已发布',
     REJECTED: '已驳回',
     APPEALING: '申诉中',

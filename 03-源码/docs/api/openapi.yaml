@@ -176,22 +176,22 @@ paths:
   /api/admin/reviews/pending:
     get:
       tags: [5. 内容审核风控]
-      summary: 获取待审核与申诉复审队列（REVIEWER / SUPER_ADMIN）
+      summary: 获取审核队列（REVIEWER 查初审/申诉队列；SUPER_ADMIN 默认查审核员上报终审队列 ESCALATED，支持 scope=ESCALATED|PRIMARY|ALL）
       responses: { '200': { description: 成功 } }
   /api/admin/reviews/{noteId}:
     post:
       tags: [5. 内容审核风控]
-      summary: 执行审核决定（APPROVE / REJECT / TAKEDOWN，触发状态机与 MQ 通知）
+      summary: 执行审核决定（APPROVE / REJECT / TAKEDOWN / ESCALATE；ESCALATED 仅 SUPER_ADMIN 可终审）
       responses: { '200': { description: 成功 } }
   /api/admin/reports:
     get:
       tags: [5. 内容审核风控]
-      summary: 获取违规举报工单列表（REVIEWER / SUPER_ADMIN）
+      summary: 获取违规举报工单列表（REVIEWER 默认 PENDING；SUPER_ADMIN 默认 ESCALATED 终审工单）
       responses: { '200': { description: 成功 } }
   /api/admin/reports/{reportId}/handle:
     post:
       tags: [5. 内容审核风控]
-      summary: 处置举报工单（DISMISS / TAKEDOWN）
+      summary: 处置举报工单（DISMISS / TAKEDOWN / ESCALATE；ESCALATED 仅 SUPER_ADMIN 可终审）
       responses: { '200': { description: 成功 } }
   /api/notifications:
     get:
