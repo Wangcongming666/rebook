@@ -81,39 +81,41 @@
 
     <el-empty v-if="!loading && cards.length === 0" description="暂无符合条件的笔记，换个频道或关键词试试吧～" />
 
-    <!-- 无边框小红书瀑布流 -->
-    <div v-else class="xhs-masonry">
-      <article v-for="card in cards" :key="card.id" class="feed-card" @click="selectedNoteId = card.id">
-        <div class="cover-box">
-          <img :src="card.coverUrl" class="cover-photo" alt="cover" loading="lazy" />
-          <span v-if="isVideoCard(card)" class="video-badge" title="视频作品">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-              <path d="M8 5.14v14l11-7-11-7z" />
-            </svg>
-          </span>
-          <span v-else-if="(card.imageUrls?.length || 0) > 1" class="multi-img-badge">
-            {{ card.imageUrls.length }}图
-          </span>
-        </div>
-        <div class="card-meta">
-          <div class="card-title">{{ card.title }}</div>
-          <div class="card-bottom">
-            <div class="author-info">
-              <img :src="card.authorAvatar" class="author-pic" alt="author" />
-              <span class="author-nick">{{ card.authorName }}</span>
-            </div>
-            <button class="like-btn" :class="{ liked: card.liked }" @click.stop="quickLike(card)">
-              <svg v-if="card.liked" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
-                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+    <!-- 无边框小红书瀑布流（按从左到右逐列分配，避免少数卡片时中间出现空列） -->
+    <div v-else class="xhs-masonry" :style="{ gridTemplateColumns: `repeat(${colCount}, minmax(0, 1fr))` }">
+      <div v-for="(col, colIdx) in masonryColumns" :key="colIdx" class="masonry-col">
+        <article v-for="card in col" :key="card.id" class="feed-card" @click="selectedNoteId = card.id">
+          <div class="cover-box">
+            <img :src="card.coverUrl" class="cover-photo" alt="cover" loading="lazy" />
+            <span v-if="isVideoCard(card)" class="video-badge" title="视频作品">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+                <path d="M8 5.14v14l11-7-11-7z" />
               </svg>
-              <svg v-else viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M12 20.5l-1.3-1.2C5.8 14.9 2.5 12 2.5 8.4 2.5 5.6 4.7 3.5 7.4 3.5c1.6 0 3.2.8 4.1 2 .9-1.2 2.5-2 4.1-2 2.7 0 4.9 2.1 4.9 4.9 0 3.6-3.3 6.5-8.2 10.9L12 20.5z" />
-              </svg>
-              <span>{{ card.likeCount }}</span>
-            </button>
+            </span>
+            <span v-else-if="(card.imageUrls?.length || 0) > 1" class="multi-img-badge">
+              {{ card.imageUrls.length }}图
+            </span>
           </div>
-        </div>
-      </article>
+          <div class="card-meta">
+            <div class="card-title">{{ card.title }}</div>
+            <div class="card-bottom">
+              <div class="author-info">
+                <img :src="card.authorAvatar" class="author-pic" alt="author" />
+                <span class="author-nick">{{ card.authorName }}</span>
+              </div>
+              <button class="like-btn" :class="{ liked: card.liked }" @click.stop="quickLike(card)">
+                <svg v-if="card.liked" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                </svg>
+                <svg v-else viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M12 20.5l-1.3-1.2C5.8 14.9 2.5 12 2.5 8.4 2.5 5.6 4.7 3.5 7.4 3.5c1.6 0 3.2.8 4.1 2 .9-1.2 2.5-2 4.1-2 2.7 0 4.9 2.1 4.9 4.9 0 3.6-3.3 6.5-8.2 10.9L12 20.5z" />
+                </svg>
+                <span>{{ card.likeCount }}</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
     </div>
 
     <!-- 分页与加载更多 -->
@@ -129,7 +131,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, nextTick, onMounted, ref, watch, type Ref } from 'vue'
+import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import http from '../api/http'
@@ -175,6 +177,26 @@ const selectedNoteId = ref<number | null>(null)
 const currentPage = ref(1)
 const pageSize = 16
 const total = ref(0)
+
+function resolveColCount(width: number): number {
+  if (width >= 1480) return 5
+  if (width >= 1120) return 4
+  if (width >= 780) return 3
+  return 2
+}
+
+const colCount = ref(resolveColCount(typeof window !== 'undefined' ? window.innerWidth : 1280))
+function handleResize() {
+  colCount.value = resolveColCount(window.innerWidth)
+}
+
+const masonryColumns = computed(() => {
+  const cols: any[][] = Array.from({ length: colCount.value }, () => [])
+  cards.value.forEach((card, idx) => {
+    cols[idx % colCount.value].push(card)
+  })
+  return cols
+})
 
 const hasMore = computed(() => cards.value.length < total.value)
 
@@ -272,11 +294,16 @@ watch(() => route.query.channel, (ch) => {
 })
 
 onMounted(async () => {
+  window.addEventListener('resize', handleResize)
   if (typeof route.query.channel === 'string' && route.query.channel) {
     activeChannel.value = route.query.channel
   }
   loadFeed()
   hotTopics.value = (await http.get('/feed/topics/hot', { params: { limit: 8 } })) as any[]
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize)
 })
 </script>
 
@@ -489,16 +516,19 @@ onMounted(async () => {
 }
 
 .xhs-masonry {
-  column-count: 4;
-  column-gap: 20px;
+  display: grid;
+  gap: 20px;
+  align-items: start;
 }
-@media (min-width: 1480px) { .xhs-masonry { column-count: 5; } }
-@media (max-width: 1120px) { .xhs-masonry { column-count: 3; } }
-@media (max-width: 780px) { .xhs-masonry { column-count: 2; } }
+
+.masonry-col {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
 
 .feed-card {
-  break-inside: avoid;
-  margin-bottom: 22px;
   cursor: pointer;
 }
 
@@ -727,12 +757,11 @@ onMounted(async () => {
   }
 
   .xhs-masonry {
-    column-count: 2;
-    column-gap: 8px;
+    gap: 8px;
   }
 
-  .feed-card {
-    margin-bottom: 12px;
+  .masonry-col {
+    gap: 12px;
   }
 
   .cover-box {

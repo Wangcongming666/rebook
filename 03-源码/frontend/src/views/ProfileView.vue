@@ -34,20 +34,22 @@
       </button>
     </nav>
 
-    <!-- 1. 已发布笔记：小红书同款瀑布流展示 -->
+    <!-- 1. 已发布笔记：小红书同款瀑布流展示（左到右逐列分配，避免少数卡片出现空列） -->
     <div v-if="activeTab === 'PUBLISHED'">
       <el-empty v-if="publishedNotes.length === 0" description="还没有已发布的笔记，快去发布第一篇吧～" />
-      <div v-else class="p-masonry">
-        <article v-for="n in publishedNotes" :key="n.id" class="p-card" @click="selectedNoteId = n.id">
-          <div class="p-cover-wrap">
-            <img :src="n.coverUrl" class="p-cover" alt="cover" />
-          </div>
-          <div class="p-title">{{ n.title }}</div>
-          <div class="p-foot">
-            <span>{{ n.channel }}</span>
-            <span>❤️ {{ n.likeCount }}</span>
-          </div>
-        </article>
+      <div v-else class="p-masonry" :style="{ gridTemplateColumns: `repeat(${profileColCount}, minmax(0, 1fr))` }">
+        <div v-for="(col, colIdx) in profileColumns" :key="colIdx" class="p-masonry-col">
+          <article v-for="n in col" :key="n.id" class="p-card" @click="selectedNoteId = n.id">
+            <div class="p-cover-wrap">
+              <img :src="n.coverUrl" class="p-cover" alt="cover" />
+            </div>
+            <div class="p-title">{{ n.title }}</div>
+            <div class="p-foot">
+              <span>{{ n.channel }}</span>
+              <span>❤️ {{ n.likeCount }}</span>
+            </div>
+          </article>
+        </div>
       </div>
     </div>
 
@@ -141,7 +143,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '../api/http'
@@ -163,6 +165,25 @@ const relationMode = ref<'followees' | 'followers'>('followees')
 const relationUsers = ref<any[]>([])
 
 const publishedNotes = computed(() => myNotes.value.filter((n) => n.status === 'PUBLISHED'))
+
+function resolveProfileCols(width: number): number {
+  if (width >= 1000) return 4
+  if (width >= 720) return 3
+  return 2
+}
+
+const profileColCount = ref(resolveProfileCols(typeof window !== 'undefined' ? window.innerWidth : 1200))
+function handleProfileResize() {
+  profileColCount.value = resolveProfileCols(window.innerWidth)
+}
+
+const profileColumns = computed(() => {
+  const cols: any[][] = Array.from({ length: profileColCount.value }, () => [])
+  publishedNotes.value.forEach((n, idx) => {
+    cols[idx % profileColCount.value].push(n)
+  })
+  return cols
+})
 const totalLikesAndFavs = computed(() =>
   myNotes.value.reduce((acc, n) => acc + (n.likeCount || 0) + (n.favoriteCount || 0), 0)
 )
@@ -266,8 +287,13 @@ async function createFolder() {
 }
 
 onMounted(() => {
+  window.addEventListener('resize', handleProfileResize)
   loadMyNotes()
   loadFolders()
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleProfileResize)
 })
 </script>
 
@@ -329,10 +355,9 @@ onMounted(() => {
 .p-tab.active { background: var(--xhs-surface); color: var(--xhs-text); font-weight: 700; }
 .p-bar { display: none; }
 
-.p-masonry { column-count: 4; column-gap: 20px; }
-@media (max-width: 1000px) { .p-masonry { column-count: 3; } }
-@media (max-width: 720px) { .p-masonry { column-count: 2; } }
-.p-card { break-inside: avoid; margin-bottom: 20px; cursor: pointer; }
+.p-masonry { display: grid; gap: 20px; align-items: start; }
+.p-masonry-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.p-card { cursor: pointer; }
 .p-cover-wrap { border-radius: 14px; overflow: hidden; background: var(--xhs-surface); border: 1px solid var(--xhs-card-rim); }
 .p-cover { width: 100%; display: block; object-fit: cover; max-height: 300px; }
 .p-title { font-size: 14px; font-weight: 500; margin: 8px 2px 6px; color: var(--xhs-text); line-height: 1.4; }
@@ -375,11 +400,10 @@ onMounted(() => {
     padding: 6px 14px;
   }
   .p-masonry {
-    column-count: 2;
-    column-gap: 8px;
+    gap: 8px;
   }
-  .p-card {
-    margin-bottom: 12px;
+  .p-masonry-col {
+    gap: 12px;
   }
   .p-cover-wrap {
     border-radius: 10px;
