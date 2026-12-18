@@ -501,6 +501,77 @@
               </el-upload>
             </div>
 
+            <!-- 预置待上传测试素材栏（一键真实上传至 MinIO，便于直接演示） -->
+            <div v-if="!editingNoteId" class="staged-media-box">
+              <div class="staged-head">
+                <div class="staged-title-wrap">
+                  <span class="staged-badge">待上传素材</span>
+                  <span class="staged-title">
+                    {{ postType === 'video' ? '已预置本地测试视频（真实上传至 MinIO）' : `已预置 ${stagedImages.length} 张本地测试图片（真实上传至 MinIO）` }}
+                  </span>
+                </div>
+                <div class="staged-actions">
+                  <el-button
+                    v-if="postType === 'video'"
+                    size="small"
+                    round
+                    :loading="uploadingStaged"
+                    type="danger"
+                    @click="uploadStagedVideoToMinio"
+                  >
+                    {{ stagedVideo.uploadedUrl ? '重新上传至 MinIO' : '一键上传视频至 MinIO' }}
+                  </el-button>
+                  <el-button
+                    v-else
+                    size="small"
+                    round
+                    :loading="uploadingStaged"
+                    :disabled="stagedImages.length === 0"
+                    type="danger"
+                    @click="uploadStagedImagesToMinio"
+                  >
+                    一键上传全部至 MinIO
+                  </el-button>
+                  <el-button size="small" round @click="resetComposerForm">清空重置</el-button>
+                </div>
+              </div>
+
+              <div v-if="postType === 'image'" class="staged-img-list">
+                <div v-for="(item, idx) in stagedImages" :key="item.name" class="staged-chip">
+                  <img :src="item.url" class="staged-thumb" :alt="item.name" />
+                  <div class="staged-meta">
+                    <div class="staged-name">{{ item.name }}</div>
+                    <div class="staged-sub">
+                      <span>{{ item.sizeLabel }}</span>
+                      <span class="staged-status" :class="{ done: item.uploaded }">
+                        {{ item.uploaded ? '已上传 MinIO' : '待上传' }}
+                      </span>
+                    </div>
+                  </div>
+                  <button type="button" class="staged-del" title="移除" @click="stagedImages.splice(idx, 1)">✕</button>
+                </div>
+              </div>
+
+              <div v-else class="staged-video-row">
+                <div class="staged-chip active">
+                  <img :src="stagedVideo.poster" class="staged-thumb" alt="poster" />
+                  <div class="staged-meta">
+                    <div class="staged-name">{{ stagedVideo.name }}</div>
+                    <div class="staged-sub">
+                      <span>{{ stagedVideo.sizeLabel }} · MP4</span>
+                      <span class="staged-status" :class="{ done: Boolean(stagedVideo.uploadedUrl) }">
+                        {{ stagedVideo.uploadedUrl ? '已上传 MinIO' : '待上传' }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <el-radio-group v-model="selectedPresetVideoKey" size="small" @change="selectPresetVideo">
+                  <el-radio-button value="ocean">海边日落 (1.7MB)</el-radio-button>
+                  <el-radio-button value="flower">春日花园 (1.1MB)</el-radio-button>
+                </el-radio-group>
+              </div>
+            </div>
+
             <div class="spec-strip">
               <div class="spec-col">
                 <div class="spec-title">{{ postType === 'video' ? '视频大小' : '图片数量' }}</div>
@@ -764,34 +835,172 @@ const overviewTab = ref<'note' | 'live'>('note')
 const statDays = ref<7 | 30>(7)
 const liveDialogVisible = ref(false)
 
-// 创作编辑器状态（默认空白，支持手动上传或点击「填充示例素材」）
+// 创作编辑器状态（默认预置待上传素材与测试文案，便于一键上传至 MinIO 与演示）
+interface StagedImageItem {
+  name: string
+  url: string
+  mime: string
+  sizeLabel: string
+  uploaded: boolean
+}
+
+const DEFAULT_IMAGE_TITLE = '周末城市慢生活｜3 个让我瞬间充电的宝藏角落'
+const DEFAULT_IMAGE_CONTENT =
+  '这周给自己放了半天假，整理了 3 张实拍图分享给大家：图 1 是街角超香的手冲咖啡馆，图 2 是傍晚光线绝美的河岸步道，图 3 是整理完后的极简书桌，下周继续元气满满！'
+const DEFAULT_VIDEO_TITLE = '【实拍Vlog】周末去海边看一场橘子海日落'
+const DEFAULT_VIDEO_CONTENT =
+  '把周末拍到的治愈系画面分享给大家，全程原片直出，配上海风声特别解压！'
+
+const PRESET_VIDEOS: Record<'ocean' | 'flower', { name: string; url: string; poster: string; sizeLabel: string }> = {
+  ocean: {
+    name: '测试视频-海边日落.mp4',
+    url: '/media/sunset-ocean.mp4',
+    poster: '/media/demo-walk.jpg',
+    sizeLabel: '1.7 MB'
+  },
+  flower: {
+    name: '测试视频-春日花园.mp4',
+    url: '/media/flower.mp4',
+    poster: '/media/demo-coffee.jpg',
+    sizeLabel: '1.1 MB'
+  }
+}
+
+function createDefaultStagedImages(): StagedImageItem[] {
+  return [
+    { name: '测试图片-1-咖啡探店.jpg', url: '/media/demo-coffee.jpg', mime: 'image/jpeg', sizeLabel: '221 KB', uploaded: false },
+    { name: '测试图片-2-城市漫步.jpg', url: '/media/demo-walk.jpg', mime: 'image/jpeg', sizeLabel: '162 KB', uploaded: false },
+    { name: '测试图片-3-极简桌面.jpg', url: '/media/demo-desk.jpg', mime: 'image/jpeg', sizeLabel: '86 KB', uploaded: false }
+  ]
+}
+
 const editingNoteId = ref<number | null>(null)
 const postType = ref<'video' | 'image'>('image')
-const topicsText = ref('')
+const uploadingStaged = ref(false)
+const stagedImages = ref<StagedImageItem[]>(createDefaultStagedImages())
+const selectedPresetVideoKey = ref<'ocean' | 'flower'>('ocean')
+const stagedVideo = reactive({
+  ...PRESET_VIDEOS.ocean,
+  uploadedUrl: ''
+})
+const topicsText = ref('周末去哪儿, 城市漫步')
 const newImgUrl = ref('')
 const imageList = ref<string[]>([])
 const videoUrl = ref('')
-const videoPoster = ref('')
+const videoPoster = ref('/media/demo-walk.jpg')
 const form = reactive({
-  title: '',
-  content: '',
-  channel: '旅行'
+  title: DEFAULT_IMAGE_TITLE,
+  content: DEFAULT_IMAGE_CONTENT,
+  channel: '生活'
 })
+
+function selectPresetVideo() {
+  const preset = PRESET_VIDEOS[selectedPresetVideoKey.value]
+  stagedVideo.name = preset.name
+  stagedVideo.url = preset.url
+  stagedVideo.poster = preset.poster
+  stagedVideo.sizeLabel = preset.sizeLabel
+  stagedVideo.uploadedUrl = ''
+  videoPoster.value = preset.poster
+}
+
+function applyDefaultComposerDraft(type: 'image' | 'video') {
+  if (type === 'video') {
+    selectPresetVideo()
+    if (!form.title || form.title === DEFAULT_IMAGE_TITLE) {
+      form.title = DEFAULT_VIDEO_TITLE
+      form.content = DEFAULT_VIDEO_CONTENT
+      form.channel = '视频'
+      topicsText.value = '日常记录, 治愈风景'
+    }
+  } else {
+    if (stagedImages.value.length === 0) {
+      stagedImages.value = createDefaultStagedImages()
+    }
+    if (!form.title || form.title === DEFAULT_VIDEO_TITLE) {
+      form.title = DEFAULT_IMAGE_TITLE
+      form.content = DEFAULT_IMAGE_CONTENT
+      form.channel = '生活'
+      topicsText.value = '周末去哪儿, 城市漫步'
+    }
+  }
+}
+
+function resetComposerForm() {
+  form.title = ''
+  form.content = ''
+  topicsText.value = ''
+  imageList.value = []
+  videoUrl.value = ''
+  videoPoster.value = ''
+  stagedImages.value = createDefaultStagedImages()
+  selectPresetVideo()
+  ElMessage.info('已清空当前表单，仍可一键上传预置素材或手动拖拽文件')
+}
+
+async function fetchUrlAsFile(url: string, filename: string, mime: string): Promise<File> {
+  const resp = await fetch(url)
+  if (!resp.ok) throw new Error(`读取预置素材失败: ${filename}`)
+  const blob = await resp.blob()
+  return new File([blob], filename, { type: mime || blob.type })
+}
+
+async function uploadStagedImagesToMinio() {
+  if (stagedImages.value.length === 0) return
+  uploadingStaged.value = true
+  try {
+    for (const item of stagedImages.value) {
+      if (item.uploaded) continue
+      const file = await fetchUrlAsFile(item.url, item.name, item.mime)
+      const fd = new FormData()
+      fd.append('file', file)
+      const res: any = await http.post('/media/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+      imageList.value.push(res.url)
+      item.uploaded = true
+    }
+    ElMessage.success('预置图片已全部上传至 MinIO')
+  } finally {
+    uploadingStaged.value = false
+  }
+}
+
+async function uploadStagedVideoToMinio() {
+  uploadingStaged.value = true
+  try {
+    const videoFile = await fetchUrlAsFile(stagedVideo.url, stagedVideo.name, 'video/mp4')
+    const fd = new FormData()
+    fd.append('file', videoFile)
+    const res: any = await http.post('/media/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+    videoUrl.value = res.url
+    stagedVideo.uploadedUrl = res.url
+
+    const posterFile = await fetchUrlAsFile(stagedVideo.poster, 'video-poster.jpg', 'image/jpeg')
+    const pfd = new FormData()
+    pfd.append('file', posterFile)
+    const pRes: any = await http.post('/media/upload', pfd, { headers: { 'Content-Type': 'multipart/form-data' } })
+    videoPoster.value = pRes.url
+
+    ElMessage.success('预置视频与封面已上传至 MinIO')
+  } finally {
+    uploadingStaged.value = false
+  }
+}
 
 function fillDemoMedia() {
   if (postType.value === 'video') {
-    videoUrl.value = '/media/flower.mp4'
-    videoPoster.value = 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=800&auto=format&fit=crop'
+    videoUrl.value = stagedVideo.url
+    videoPoster.value = stagedVideo.poster
     form.channel = '视频'
-    if (!topicsText.value) topicsText.value = '日常记录, 短视频'
+    if (!form.title) form.title = DEFAULT_VIDEO_TITLE
+    if (!form.content) form.content = DEFAULT_VIDEO_CONTENT
+    if (!topicsText.value) topicsText.value = '日常记录, 治愈风景'
   } else {
-    imageList.value = [
-      'https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=800&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=800&auto=format&fit=crop'
-    ]
+    imageList.value = ['/media/demo-coffee.jpg', '/media/demo-walk.jpg', '/media/demo-desk.jpg']
+    if (!form.title) form.title = DEFAULT_IMAGE_TITLE
+    if (!form.content) form.content = DEFAULT_IMAGE_CONTENT
     if (!topicsText.value) topicsText.value = '周末去哪儿, 城市漫步'
   }
-  ElMessage.success('已填充示例素材')
+  ElMessage.success('已填充本地示例素材与文案')
 }
 
 // 真实数据：我的笔记 + 创作者数据
@@ -935,7 +1144,9 @@ const extraSectionCards: Record<string, { title: string; desc: string }[]> = {
 }
 
 watch(postType, (val) => {
+  if (editingNoteId.value) return
   if (val === 'video') form.channel = '视频'
+  applyDefaultComposerDraft(val)
 })
 
 function handlePublishCommand(cmd: 'image' | 'video') {
@@ -955,6 +1166,7 @@ function toggleBuilderHub() {
 function openComposer(type: 'image' | 'video') {
   editingNoteId.value = null
   postType.value = type
+  applyDefaultComposerDraft(type)
   activeSection.value = 'compose'
 }
 
@@ -1155,9 +1367,18 @@ async function uploadVideoToMinio(opts: any) {
 }
 
 async function save(submitImmediately: boolean) {
+  // 若尚未手动上传且存在预置待上传素材，自动先执行 MinIO 真实上传
+  if (!editingNoteId.value) {
+    if (postType.value === 'image' && imageList.value.length === 0 && stagedImages.value.length > 0) {
+      await uploadStagedImagesToMinio()
+    } else if (postType.value === 'video' && !videoUrl.value) {
+      await uploadStagedVideoToMinio()
+    }
+  }
+
   const topics = topicsText.value.split(/[,，]/).map((s) => s.trim()).filter(Boolean)
   const coverUrl = postType.value === 'video' ? videoPoster.value : (imageList.value[0] || '')
-  const imageUrls = postType.value === 'video' ? [videoUrl.value, videoPoster.value] : imageList.value
+  const imageUrls = postType.value === 'video' ? [videoUrl.value, videoPoster.value].filter(Boolean) : imageList.value
 
   const payload = {
     title: form.title,
@@ -1181,9 +1402,11 @@ async function save(submitImmediately: boolean) {
     ElMessage.success(isEditing ? '笔记修改已保存' : '已保存至草稿箱')
   }
   editingNoteId.value = null
-  form.title = ''
-  form.content = ''
-  topicsText.value = ''
+  imageList.value = []
+  videoUrl.value = ''
+  stagedImages.value = createDefaultStagedImages()
+  selectPresetVideo()
+  applyDefaultComposerDraft(postType.value)
   await loadMyNotes()
   activeSection.value = 'notes'
 }
@@ -2647,6 +2870,136 @@ onMounted(() => {
   .cp-float-help {
     right: 14px;
     bottom: 14px;
+  }
+}
+
+.staged-media-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--xhs-surface);
+  border: 1px dashed var(--xhs-border);
+}
+
+.staged-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.staged-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.staged-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 36, 66, 0.12);
+  color: var(--xhs-red);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.staged-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--xhs-text);
+}
+
+.staged-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.staged-img-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.staged-video-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.staged-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--xhs-sidebar-bg);
+  border: 1px solid var(--xhs-border);
+  min-width: 0;
+}
+
+.staged-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.staged-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.staged-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--xhs-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.staged-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--xhs-muted);
+}
+
+.staged-status {
+  color: #f59e0b;
+  font-weight: 600;
+}
+
+.staged-status.done {
+  color: #10b981;
+}
+
+.staged-del {
+  border: none;
+  background: transparent;
+  color: var(--xhs-muted);
+  cursor: pointer;
+  padding: 2px 4px;
+  font-size: 12px;
+}
+
+.staged-del:hover {
+  color: var(--xhs-red);
+}
+
+@media (max-width: 768px) {
+  .staged-img-list {
+    grid-template-columns: 1fr;
   }
 }
 </style>
