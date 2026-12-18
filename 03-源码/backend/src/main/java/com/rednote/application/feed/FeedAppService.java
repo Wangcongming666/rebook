@@ -101,7 +101,11 @@ public class FeedAppService {
             if (locked) {
                 writeCachedNotePage(cacheKey, dbPage);
                 if (isDefaultHotFeed) {
-                    syncHotRankingZSet(dbPage.getRecords());
+                    // 冷启动回填热榜 ZSet 时同步足够多的已发布笔记，避免小分页请求（如 size=2）导致热榜残缺
+                    PageResult<Note> warmPage = (safePage == 1 && safeSize >= 50)
+                            ? dbPage
+                            : noteRepository.findPublishedFeed(null, null, null, 1, 100);
+                    syncHotRankingZSet(warmPage.getRecords());
                 }
             }
             return enrichCards(dbPage, viewerId);
@@ -174,6 +178,10 @@ public class FeedAppService {
             return null;
         }
         long total = noteRepository.countByStatus(NoteStatus.PUBLISHED);
+        int expectedCount = (int) Math.min(size, Math.max(0L, total - start));
+        if (orderedNotes.size() < expectedCount) {
+            return null;
+        }
         return PageResult.of(orderedNotes, total, page, size);
     }
 

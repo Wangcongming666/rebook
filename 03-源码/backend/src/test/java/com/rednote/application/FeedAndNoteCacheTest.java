@@ -104,6 +104,8 @@ class FeedAndNoteCacheTest {
         when(cachePort.tryLock("rednote:lock:feed:discover:推荐:all:1:16", 3000L)).thenReturn(true);
         when(noteRepository.findPublishedFeed(null, null, null, 1, 16))
                 .thenReturn(PageResult.of(List.of(n1), 1L, 1, 16));
+        when(noteRepository.findPublishedFeed(null, null, null, 1, 100))
+                .thenReturn(PageResult.of(List.of(n1), 1L, 1, 100));
         when(userRepository.findMapByIds(Set.of(2L))).thenReturn(Map.of(2L, author));
 
         var res = feedAppService.queryDiscoverFeed(null, null, null, 1, 16, null);
@@ -112,6 +114,33 @@ class FeedAndNoteCacheTest {
         verify(cachePort).tryLock("rednote:lock:feed:discover:推荐:all:1:16", 3000L);
         verify(cachePort).zAdd(FeedAppService.HOT_NOTES_ZSET_KEY, "11", 55.0);
         verify(cachePort).unlock("rednote:lock:feed:discover:推荐:all:1:16");
+    }
+
+    @Test
+    void shouldFallbackToDbWhenHotZSetIsPartiallyPopulated() {
+        Note n1 = buildPublishedNote(10L, 95.0);
+        Note n2 = buildPublishedNote(20L, 80.0);
+        Note n3 = buildPublishedNote(30L, 70.0);
+        User author = new User();
+        author.setId(2L);
+        author.setNickname("旅行家");
+
+        when(cachePort.get("rednote:feed:discover:推荐:all:1:16")).thenReturn(Optional.empty());
+        // 模拟热榜 ZSet 中只有 2 条残缺数据，而数据库共有 3 条已发布笔记
+        when(cachePort.zRevRange(FeedAppService.HOT_NOTES_ZSET_KEY, 0, 15)).thenReturn(List.of("10", "20"));
+        when(noteRepository.findPublishedByIds(List.of(10L, 20L))).thenReturn(List.of(n1, n2));
+        when(noteRepository.countByStatus(NoteStatus.PUBLISHED)).thenReturn(3L);
+        when(cachePort.tryLock("rednote:lock:feed:discover:推荐:all:1:16", 3000L)).thenReturn(true);
+        when(noteRepository.findPublishedFeed(null, null, null, 1, 16))
+                .thenReturn(PageResult.of(List.of(n1, n2, n3), 3L, 1, 16));
+        when(noteRepository.findPublishedFeed(null, null, null, 1, 100))
+                .thenReturn(PageResult.of(List.of(n1, n2, n3), 3L, 1, 100));
+        when(userRepository.findMapByIds(Set.of(2L))).thenReturn(Map.of(2L, author));
+
+        var res = feedAppService.queryDiscoverFeed(null, null, null, 1, 16, null);
+
+        assertEquals(3, res.getRecords().size());
+        verify(cachePort).zAdd(FeedAppService.HOT_NOTES_ZSET_KEY, "30", 70.0);
     }
 
     @Test
