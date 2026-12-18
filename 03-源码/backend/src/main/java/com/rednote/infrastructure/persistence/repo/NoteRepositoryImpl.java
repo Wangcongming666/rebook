@@ -123,7 +123,7 @@ public class NoteRepositoryImpl implements NoteRepository {
     public void incrementViewCount(Long noteId) {
         noteMapper.update(null, new LambdaUpdateWrapper<NotePO>()
                 .eq(NotePO::getId, noteId)
-                .setSql("view_count = view_count + 1, hot_score = hot_score + 0.1"));
+                .setSql("view_count = view_count + 1, hot_score = ROUND(hot_score + 0.1, 1)"));
     }
 
     @Override
@@ -133,7 +133,7 @@ public class NoteRepositoryImpl implements NoteRepository {
         String sOp = scoreDelta >= 0 ? " + " + scoreDelta : " - " + Math.abs(scoreDelta);
         noteMapper.update(null, new LambdaUpdateWrapper<NotePO>()
                 .eq(NotePO::getId, noteId)
-                .setSql("like_count = GREATEST(0, like_count" + op + "), hot_score = GREATEST(0, hot_score" + sOp + ")"));
+                .setSql("like_count = GREATEST(0, like_count" + op + "), hot_score = ROUND(GREATEST(0, hot_score" + sOp + "), 1)"));
     }
 
     @Override
@@ -143,7 +143,7 @@ public class NoteRepositoryImpl implements NoteRepository {
         String sOp = scoreDelta >= 0 ? " + " + scoreDelta : " - " + Math.abs(scoreDelta);
         noteMapper.update(null, new LambdaUpdateWrapper<NotePO>()
                 .eq(NotePO::getId, noteId)
-                .setSql("favorite_count = GREATEST(0, favorite_count" + op + "), hot_score = GREATEST(0, hot_score" + sOp + ")"));
+                .setSql("favorite_count = GREATEST(0, favorite_count" + op + "), hot_score = ROUND(GREATEST(0, hot_score" + sOp + "), 1)"));
     }
 
     @Override
@@ -153,7 +153,7 @@ public class NoteRepositoryImpl implements NoteRepository {
         String sOp = scoreDelta >= 0 ? " + " + scoreDelta : " - " + Math.abs(scoreDelta);
         noteMapper.update(null, new LambdaUpdateWrapper<NotePO>()
                 .eq(NotePO::getId, noteId)
-                .setSql("comment_count = GREATEST(0, comment_count" + op + "), hot_score = GREATEST(0, hot_score" + sOp + ")"));
+                .setSql("comment_count = GREATEST(0, comment_count" + op + "), hot_score = ROUND(GREATEST(0, hot_score" + sOp + "), 1)"));
     }
 
     @Override
@@ -256,7 +256,7 @@ public class NoteRepositoryImpl implements NoteRepository {
         n.setLikeCount(po.getLikeCount() != null ? po.getLikeCount() : 0);
         n.setFavoriteCount(po.getFavoriteCount() != null ? po.getFavoriteCount() : 0);
         n.setCommentCount(po.getCommentCount() != null ? po.getCommentCount() : 0);
-        n.setHotScore(po.getHotScore() != null ? po.getHotScore() : 0.0);
+        n.setHotScore(po.getHotScore() != null ? Math.round(po.getHotScore() * 10.0) / 10.0 : 0.0);
         n.setVersion(po.getVersion() != null ? po.getVersion() : 0);
         n.setPublishedAt(po.getPublishedAt());
         n.setCreatedAt(po.getCreatedAt());

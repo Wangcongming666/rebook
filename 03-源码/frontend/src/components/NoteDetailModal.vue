@@ -89,7 +89,7 @@
           </div>
           <div class="meta-line">
             <span>浏览 {{ detail.viewCount }}</span>
-            <span>热度 {{ detail.hotScore }}</span>
+            <span>热度 {{ formatHotScore(detail.hotScore) }}</span>
             <button class="report-link" @click="reportVisible = true">举报</button>
           </div>
 
@@ -247,6 +247,13 @@ const folderDialogVisible = ref(false)
 const favoriteFolders = ref<any[]>([])
 const selectedFolderId = ref<number | null>(null)
 const newFolderName = ref('')
+
+function formatHotScore(score: number | string | null | undefined): string {
+  const num = Number(score)
+  if (!Number.isFinite(num) || num <= 0) return '0'
+  if (num >= 10000) return `${(num / 10000).toFixed(1)}万`
+  return String(Math.round(num))
+}
 
 function isNoteAuthor(userId: number | string | null | undefined): boolean {
   if (!detail.value || userId == null) return false

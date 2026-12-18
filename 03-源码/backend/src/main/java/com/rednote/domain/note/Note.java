@@ -87,7 +87,7 @@ public class Note {
     }
 
     public double recalculateHotScore() {
-        this.hotScore = Math.round((viewCount * 0.1 + likeCount * 3.0 + favoriteCount * 5.0 + commentCount * 4.0) * 100.0) / 100.0;
+        this.hotScore = Math.round((viewCount * 0.1 + likeCount * 3.0 + favoriteCount * 5.0 + commentCount * 4.0) * 10.0) / 10.0;
         return this.hotScore;
     }
 

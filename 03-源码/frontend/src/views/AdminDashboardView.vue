@@ -87,7 +87,7 @@ async function loadPlatform() {
       xAxis: { type: 'value', axisLabel: { color: '#999' } },
       yAxis: { type: 'category', data: topics.map((t: any) => '#' + t.name).reverse(), axisLabel: { color: '#999' } },
       series: [
-        { name: '热度分', type: 'bar', data: topics.map((t: any) => t.hotScore).reverse(), itemStyle: { color: '#ff2442', borderRadius: [0, 6, 6, 0] } }
+        { name: '热度分', type: 'bar', data: topics.map((t: any) => Math.round(Number(t.hotScore || 0) * 10) / 10).reverse(), itemStyle: { color: '#ff2442', borderRadius: [0, 6, 6, 0] } }
       ]
     })
   }

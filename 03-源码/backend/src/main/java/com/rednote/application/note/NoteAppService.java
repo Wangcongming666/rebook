@@ -166,6 +166,7 @@ public class NoteAppService {
         if (note.getStatus() == NoteStatus.PUBLISHED) {
             noteRepository.incrementViewCount(noteId);
             note.setViewCount(note.getViewCount() + 1);
+            note.setHotScore(Math.round((note.getHotScore() + 0.1) * 10.0) / 10.0);
             cachePort.zIncrementScore(FeedAppService.HOT_NOTES_ZSET_KEY, String.valueOf(noteId), 0.1);
         }
         boolean includeHistory = isAdmin || (viewerId != null && viewerId.equals(note.getAuthorId()));
