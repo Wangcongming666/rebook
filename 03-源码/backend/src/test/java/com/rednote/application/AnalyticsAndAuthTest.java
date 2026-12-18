@@ -49,6 +49,7 @@ class AnalyticsAndAuthTest {
         assertEquals(0, vo.totalViews());
         assertEquals(12, vo.totalNotes());
         assertEquals(5, vo.topNotes().size());
+        assertEquals(7, vo.dailyTrend().size());
     }
 
     @Test

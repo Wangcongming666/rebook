@@ -17,6 +17,8 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 首次启动自动初始化演示账号、小红书风格图文笔记与 7 日统计宽表
@@ -39,7 +41,8 @@ public class SeedDataInitializer implements CommandLineRunner {
         User creator = ensureDemoUser("user", "林小橘的日常", UserRole.USER, defaultHash, "旅行 / 咖啡 / 极简穿搭博主 ✨");
 
         if (noteRepository.countAll() > 0) {
-            log.info("RedNote 演示账号已校验就绪（user / reviewer / admin，密码均为 RedNote@123）");
+            ensureRecentSevenDayStats(creator.getId());
+            log.info("RedNote 演示账号与近 7 日统计宽表已校验就绪（user / reviewer / admin，密码均为 RedNote@123）");
             return;
         }
         log.info("检测到空笔记库，开始初始化 RedNote 演示笔记与统计数据...");
@@ -131,15 +134,34 @@ public class SeedDataInitializer implements CommandLineRunner {
                 "美食", NoteStatus.DRAFT, 0, 0, 0, 0, List.of(3L));
 
         // 预填充近 7 天创作者统计宽表（便于 ECharts 看板立即展示趋势）
+        ensureRecentSevenDayStats(creator.getId());
+        log.info("RedNote 演示数据初始化完成（user / reviewer / admin，密码均为 RedNote@123）");
+    }
+
+    /**
+     * 确保演示创作者在近 7 天内始终拥有连续的每日统计样本（避免数据卷跨周后图表退化为孤立单点），
+     * 仅补齐缺失的历史日期，不覆盖已有日期数据。
+     */
+    private void ensureRecentSevenDayStats(Long creatorId) {
+        LocalDate today = LocalDate.now();
+        LocalDate from = today.minusDays(6);
+        Set<LocalDate> existingDates = analyticsRepository.findCreatorTrend(creatorId, from).stream()
+                .map(CreatorDailyStat::getStatDate)
+                .collect(Collectors.toSet());
+
         int[] views = {620, 840, 1120, 980, 1450, 1890, 2120};
         int[] likes = {75, 102, 148, 121, 188, 240, 286};
         int[] favs = {52, 68, 95, 84, 130, 165, 198};
         int[] comments = {14, 19, 25, 22, 34, 41, 49};
         int[] followers = {8, 12, 19, 15, 27, 35, 42};
         for (int i = 0; i < 7; i++) {
+            LocalDate statDate = today.minusDays(6 - i);
+            if (existingDates.contains(statDate)) {
+                continue;
+            }
             CreatorDailyStat s = new CreatorDailyStat();
-            s.setCreatorId(creator.getId());
-            s.setStatDate(LocalDate.now().minusDays(6 - i));
+            s.setCreatorId(creatorId);
+            s.setStatDate(statDate);
             s.setNoteCount(i == 0 ? 2 : 1);
             s.setViewCount(views[i]);
             s.setLikeCount(likes[i]);
@@ -148,7 +170,6 @@ public class SeedDataInitializer implements CommandLineRunner {
             s.setNewFollowerCount(followers[i]);
             analyticsRepository.upsertCreatorDailyStat(s);
         }
-        log.info("RedNote 演示数据初始化完成（user / reviewer / admin，密码均为 RedNote@123）");
     }
 
     private User ensureDemoUser(String username, String nickname, UserRole role, String hash, String bio) {

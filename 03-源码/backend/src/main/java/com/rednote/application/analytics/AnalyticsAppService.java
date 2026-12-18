@@ -13,7 +13,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 创作者与平台数据看板应用服务（C4：直接查询预计算日统计宽表，杜绝循环查库）
@@ -44,8 +48,10 @@ public class AnalyticsAppService {
             throw new BizException(ErrorCode.DATA_SCOPE_DENIED, "仅可查看本人的创作者数据看板");
         }
         int safeDays = (days == 30) ? 30 : 7;
-        LocalDate fromDate = LocalDate.now().minusDays(safeDays - 1L);
-        List<CreatorDailyStat> trend = analyticsRepository.findCreatorTrend(targetCreatorId, fromDate);
+        LocalDate today = LocalDate.now();
+        LocalDate fromDate = today.minusDays(safeDays - 1L);
+        List<CreatorDailyStat> trend = fillMissingDates(
+                analyticsRepository.findCreatorTrend(targetCreatorId, fromDate), targetCreatorId, fromDate, today);
         List<Note> topNotes = noteRepository.findTopByAuthor(targetCreatorId, 5);
 
         int totalViews = trend.stream().mapToInt(CreatorDailyStat::getViewCount).sum();
@@ -70,10 +76,33 @@ public class AnalyticsAppService {
         double approvalRate = (published + rejected) == 0 ? 100.0
                 : Math.round((published * 10000.0) / (published + rejected)) / 100.0;
 
-        List<CreatorDailyStat> trend = analyticsRepository.findPlatformDailyTrend(fromDate);
+        List<CreatorDailyStat> trend = fillMissingDates(
+                analyticsRepository.findPlatformDailyTrend(fromDate), null, fromDate, today);
         List<Topic> hotTopics = noteRepository.findHotTopics(8);
         return new PlatformDashboardVO(
                 totalUsers, dailyActiveUsers, totalNotes, published, pending, rejected, approvalRate, trend, hotTopics);
+    }
+
+    /**
+     * 补齐 [fromDate, today] 区间内缺失日期为 0，确保折线图始终展示连续的 7/30 日趋势而非孤立单点
+     */
+    private List<CreatorDailyStat> fillMissingDates(List<CreatorDailyStat> raw, Long creatorId, LocalDate from, LocalDate to) {
+        Map<LocalDate, CreatorDailyStat> byDate = raw.stream()
+                .filter(s -> s.getStatDate() != null)
+                .collect(Collectors.toMap(CreatorDailyStat::getStatDate, Function.identity(), (a, b) -> b));
+        List<CreatorDailyStat> filled = new ArrayList<>();
+        for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
+            CreatorDailyStat existing = byDate.get(d);
+            if (existing != null) {
+                filled.add(existing);
+            } else {
+                CreatorDailyStat zero = new CreatorDailyStat();
+                zero.setCreatorId(creatorId);
+                zero.setStatDate(d);
+                filled.add(zero);
+            }
+        }
+        return filled;
     }
 
     public void triggerRecompute() {
