@@ -633,7 +633,12 @@
         <!-- ===================== 4. 数据看板 ===================== -->
         <div v-else-if="activeSection === 'analytics'" class="cp-card">
           <div class="cp-section-head" style="margin-bottom: 16px">
-            <div class="cp-card-title" style="margin-bottom: 0">创作数据看板</div>
+            <div>
+              <div class="cp-card-title" style="margin-bottom: 4px">创作数据看板</div>
+              <div style="font-size: 12px; color: var(--xhs-muted)">
+                展示您本人的近 {{ statDays }} 日曝光、点赞、收藏趋势及爆款笔记排行（预计算宽表 t_creator_daily_stat）
+              </div>
+            </div>
             <div class="cp-range-seg">
               <button :class="{ active: statDays === 7 }" @click="switchDays(7)">近7日</button>
               <button :class="{ active: statDays === 30 }" @click="switchDays(30)">近30日</button>
@@ -642,24 +647,38 @@
 
           <div class="cp-kpi-row">
             <div class="cp-kpi-box">
-              <div class="cp-m-label">总曝光数</div>
+              <div class="cp-m-label">累计创作笔记</div>
+              <div class="cp-m-value">{{ analyticsData.totalNotes }}</div>
+            </div>
+            <div class="cp-kpi-box">
+              <div class="cp-m-label">近{{ statDays }}日总曝光</div>
               <div class="cp-m-value">{{ formatCount(analyticsData.totalViews) }}</div>
             </div>
             <div class="cp-kpi-box">
-              <div class="cp-m-label">总点赞数</div>
+              <div class="cp-m-label">近{{ statDays }}日总点赞</div>
               <div class="cp-m-value">{{ formatCount(analyticsData.totalLikes) }}</div>
             </div>
             <div class="cp-kpi-box">
-              <div class="cp-m-label">总收藏数</div>
+              <div class="cp-m-label">近{{ statDays }}日总收藏</div>
               <div class="cp-m-value">{{ formatCount(analyticsData.totalFavorites) }}</div>
-            </div>
-            <div class="cp-kpi-box">
-              <div class="cp-m-label">累计创作笔记</div>
-              <div class="cp-m-value">{{ analyticsData.totalNotes }}</div>
             </div>
           </div>
 
           <div ref="chartEl" style="width: 100%; height: 340px; margin-top: 20px" />
+
+          <div v-if="analyticsData.topNotes.length" style="margin-top: 24px">
+            <div class="cp-card-title" style="font-size: 15px; margin-bottom: 12px">🔥 个人爆款笔记排行（Top 5）</div>
+            <el-table :data="analyticsData.topNotes" style="width: 100%">
+              <el-table-column prop="title" label="笔记标题" min-width="240" />
+              <el-table-column prop="channel" label="频道" width="90" />
+              <el-table-column prop="viewCount" label="浏览" width="90" />
+              <el-table-column prop="likeCount" label="点赞" width="90" />
+              <el-table-column prop="favoriteCount" label="收藏" width="90" />
+              <el-table-column label="热度" width="90">
+                <template #default="{ row }">{{ Math.round(Number(row.hotScore || 0)) }}</template>
+              </el-table-column>
+            </el-table>
+          </div>
         </div>
 
         <!-- ===================== 5. 活动中心 / 笔记灵感 / Builder / 学院 / 百科 ===================== -->
@@ -1066,12 +1085,21 @@ async function renderChart() {
   chart.setOption({
     tooltip: { trigger: 'axis' },
     legend: { data: ['曝光量', '点赞数', '收藏数'], textStyle: { color: '#888' } },
+    grid: { left: 56, right: 24, top: 44, bottom: 32 },
     xAxis: { type: 'category', data: trend.map((d: any) => d.statDate), axisLabel: { color: '#888' } },
     yAxis: { type: 'value', axisLabel: { color: '#888' } },
     series: [
-      { name: '曝光量', type: 'line', smooth: true, data: trend.map((d: any) => d.viewCount), itemStyle: { color: '#ff2442' } },
-      { name: '点赞数', type: 'line', smooth: true, data: trend.map((d: any) => d.likeCount), itemStyle: { color: '#f59e0b' } },
-      { name: '收藏数', type: 'line', smooth: true, data: trend.map((d: any) => d.favoriteCount), itemStyle: { color: '#3b82f6' } }
+      {
+        name: '曝光量',
+        type: 'line',
+        smooth: true,
+        showSymbol: true,
+        areaStyle: { color: 'rgba(255, 36, 66, 0.08)' },
+        data: trend.map((d: any) => d.viewCount),
+        itemStyle: { color: '#ff2442' }
+      },
+      { name: '点赞数', type: 'line', smooth: true, showSymbol: true, data: trend.map((d: any) => d.likeCount), itemStyle: { color: '#f59e0b' } },
+      { name: '收藏数', type: 'line', smooth: true, showSymbol: true, data: trend.map((d: any) => d.favoriteCount), itemStyle: { color: '#3b82f6' } }
     ]
   })
 }
@@ -1166,6 +1194,8 @@ watch(
     if (tab === 'live') {
       activeSection.value = 'home'
       overviewTab.value = 'live'
+    } else if (tab === 'analytics') {
+      openAnalyticsSection()
     }
   }
 )
@@ -1183,6 +1213,8 @@ watch(
 onMounted(() => {
   if (route.query.tab === 'live') {
     overviewTab.value = 'live'
+  } else if (route.query.tab === 'analytics') {
+    activeSection.value = 'analytics'
   }
   const editId = Number(route.query.editId)
   if (editId > 0) {

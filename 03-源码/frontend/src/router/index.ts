@@ -5,7 +5,6 @@ import PublishView from '../views/PublishView.vue'
 import NotificationView from '../views/NotificationView.vue'
 import MessagesView from '../views/MessagesView.vue'
 import ProfileView from '../views/ProfileView.vue'
-import AnalyticsView from '../views/AnalyticsView.vue'
 import ReviewerQueueView from '../views/ReviewerQueueView.vue'
 import ReviewerReportsView from '../views/ReviewerReportsView.vue'
 import AdminDashboardView from '../views/AdminDashboardView.vue'
@@ -27,7 +26,7 @@ const router = createRouter({
     { path: '/publish', name: 'publish', component: PublishView, meta: { roles: ['USER'], loginPath: '/login', hideSidebar: true } },
     { path: '/notifications', name: 'notifications', component: NotificationView, meta: { roles: ['USER'], loginPath: '/login' } },
     { path: '/messages', name: 'messages', component: MessagesView, meta: { roles: ['USER'], loginPath: '/login' } },
-    { path: '/analytics', name: 'analytics', component: AnalyticsView, meta: { roles: ['USER'], loginPath: '/login' } },
+    { path: '/analytics', name: 'analytics', redirect: '/publish?tab=analytics' },
     { path: '/profile', name: 'profile', component: ProfileView, meta: { roles: ['USER'], loginPath: '/login' } },
 
     // 内容运营 / 审核员端（REVIEWER & SUPER_ADMIN）

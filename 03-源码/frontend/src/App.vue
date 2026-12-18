@@ -118,13 +118,6 @@
           <span>消息</span>
         </button>
 
-        <button v-if="auth.isLoggedIn" class="nav-row" :class="{ active: route.path === '/analytics' }" @click="router.push('/analytics')">
-          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-            <path d="M4 19h16M7 16V10M12 16V6M17 16v-3" stroke-linecap="round" />
-          </svg>
-          <span>创作数据</span>
-        </button>
-
         <button class="nav-row" :class="{ active: route.path === '/profile' }" @click="goAuth('/profile')">
           <img v-if="auth.isLoggedIn && auth.user" :src="auth.user.avatarUrl" class="nav-avatar" alt="me" />
           <svg v-else class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">

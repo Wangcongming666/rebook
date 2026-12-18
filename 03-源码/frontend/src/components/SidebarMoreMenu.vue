@@ -128,6 +128,9 @@
                 <path d="M7 17L17 7M9 7h8v8" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </button>
+            <button class="pop-item sub-item" @click="goCreator('/publish?tab=analytics')">
+              <span>创作数据看板</span>
+            </button>
             <button class="pop-item sub-item" @click="goCreator('/publish?tab=live')">
               <span>直播管理</span>
             </button>
