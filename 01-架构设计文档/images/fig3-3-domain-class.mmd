@@ -1,0 +1,97 @@
+classDiagram
+  class User {
+    +Long id
+    +String username
+    +String nickname
+    +String passwordHash
+    +UserRole role
+    +Integer followerCount
+    +Integer followingCount
+    +updateProfile(nickname, bio, avatar)
+    +changeRole(role)
+    +isActive()
+  }
+  class UserFollow {
+    +Long id
+    +Long followerId
+    +Long followeeId
+    +LocalDateTime createdAt
+  }
+  class Note {
+    +Long id
+    +Long authorId
+    +String title
+    +String content
+    +List~String~ imageUrls
+    +String channel
+    +NoteStatus status
+    +String rejectReason
+    +Integer viewCount
+    +Integer likeCount
+    +Integer favoriteCount
+    +Integer commentCount
+    +Double hotScore
+    +submitForReview()
+    +approve()
+    +reject(reason)
+    +appeal(reason)
+    +takedown(reason)
+  }
+  class Topic {
+    +Long id
+    +String name
+    +Integer noteCount
+    +Double hotScore
+  }
+  class NoteLike {
+    +Long id
+    +Long noteId
+    +Long userId
+  }
+  class NoteFavorite {
+    +Long id
+    +Long noteId
+    +Long userId
+    +Long folderId
+  }
+  class Comment {
+    +Long id
+    +Long noteId
+    +Long userId
+    +Long parentId
+    +String content
+  }
+  class ReviewRecord {
+    +Long id
+    +Long noteId
+    +Long reviewerId
+    +String action
+    +String reason
+  }
+  class Notification {
+    +Long id
+    +Long receiverId
+    +Long senderId
+    +NotifyType type
+    +Long targetId
+    +Boolean isRead
+  }
+  class CreatorDailyStat {
+    +Long id
+    +Long creatorId
+    +LocalDate statDate
+    +Integer views
+    +Integer likes
+    +Integer favorites
+    +Integer newFollowers
+  }
+
+  User "1" --> "*" Note : 创作
+  User "1" --> "*" UserFollow : 关注关系
+  Note "*" --> "*" Topic : 关联话题
+  Note "1" --> "*" NoteLike : 被点赞
+  Note "1" --> "*" NoteFavorite : 被收藏
+  Note "1" --> "*" Comment : 拥有评论
+  Note "1" --> "*" ReviewRecord : 审核轨迹
+  User "1" --> "*" Notification : 接收通知
+  User "1" --> "*" CreatorDailyStat : 每日汇总

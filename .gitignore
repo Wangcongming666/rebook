@@ -1,0 +1,11 @@
+.DS_Store
+.env
+*.log
+.idea/
+*.iml
+node_modules/
+dist/
+target/
+.mvn/
+__pycache__/
+*.pyc

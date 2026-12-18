@@ -1,0 +1,10 @@
+graph LR
+  U1[普通用户 NORMAL_USER] -->|浏览/搜索/互动 HTTPS| S[红书社区 RedNote 系统]
+  U2[创作者 CREATOR] -->|发文/申诉/看看板 HTTPS| S
+  U3[审核管理员 ADMIN] -->|审核/下架/运营监控 HTTPS| S
+
+  S -->|业务数据读写 TCP 3306| DB[(MySQL 8.0 关系数据库)]
+  S -->|热点缓存/ZSet/计数 TCP 6379| RD[(Redis 7.2 缓存)]
+  S -->|异步通知/计数落库 AMQP 5672| MQ[[RabbitMQ 3.13 消息队列]]
+  S -->|笔记图片上传/下载 HTTP 9000| OSS[MinIO 对象存储]
+  S -->|指标暴露与采集 HTTP 9090| MON[Prometheus + Grafana]

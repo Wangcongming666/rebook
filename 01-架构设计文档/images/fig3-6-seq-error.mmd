@@ -1,0 +1,15 @@
+sequenceDiagram
+  participant User as 创作者
+  participant NC as NoteController
+  participant NS as NoteAppService
+  participant NR as NoteRepository
+  participant GEH as GlobalExceptionHandler
+
+  User->>NC: POST /api/notes/{id}/appeal
+  NC->>NS: appealNote(userId, noteId, reason)
+  NS->>NR: findById(noteId)
+  NR-->>NS: Note(status=PUBLISHED)
+  NS->>NS: note.appeal() -> 状态机校验失败
+  Note over NS: 仅 REJECTED / TAKEDOWN 允许申诉
+  NS--xGEH: throw BizException(409, INVALID_STATE)
+  GEH-->>User: HTTP 409 {code: 40901, message: "当前状态不允许申诉"}

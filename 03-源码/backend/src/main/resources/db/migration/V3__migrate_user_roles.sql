@@ -1,0 +1,4 @@
+ALTER TABLE t_user ALTER COLUMN role SET DEFAULT 'USER';
+
+UPDATE t_user SET role = 'USER' WHERE role IN ('NORMAL_USER', 'CREATOR');
+UPDATE t_user SET role = 'SUPER_ADMIN' WHERE role = 'ADMIN';

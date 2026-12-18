@@ -1,0 +1,20 @@
+sequenceDiagram
+  participant Admin as 审核员/超管
+  participant MC as ModerationController
+  participant MS as ModerationAppService
+  participant NR as NoteRepository
+  participant RR as ReviewRecordRepo
+  participant RD as RedisCache
+  participant MQ as EventPublisher(MQ)
+
+  Admin->>MC: POST /api/admin/reviews/{noteId} (APPROVE)
+  MC->>MS: reviewNote(adminId, noteId, APPROVE)
+  MS->>NR: findById(noteId)
+  NR-->>MS: Note(status=PENDING_REVIEW)
+  MS->>MS: note.approve() [状态机校验]
+  MS->>NR: updateWithOptimisticLock(note)
+  MS->>RR: saveRecord(ReviewRecord)
+  MS->>RD: evictFeedAndDetailCache & zAdd(hot:notes)
+  MS->>MQ: publish(DomainEvent review.approve)
+  MS-->>MC: Note
+  MC-->>Admin: Result.ok(note)

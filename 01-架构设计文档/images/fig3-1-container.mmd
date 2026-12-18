@@ -1,0 +1,34 @@
+graph TD
+  subgraph 客户端层
+    WEB[Vue 3 Web SPA<br/>TypeScript / Element Plus / ECharts]
+  end
+
+  subgraph 接入与静态分发层
+    NGX[Nginx 反向代理<br/>HTTPS 终止 / 静态资源 / 限流]
+  end
+
+  subgraph 服务端应用容器
+    API[RedNote Spring Boot 3 应用<br/>REST API / Security / 7大业务模块]
+    WORKER[RabbitMQ 异步消费者线程组<br/>通知落库 / 热度更新 / 死信处理]
+    SCHED[Spring Scheduled 定时调度器<br/>日统计宽表预计算 / 热度刷新]
+  end
+
+  subgraph 数据与基础设施层
+    DB[(MySQL 8.0<br/>核心关系数据)]
+    RD[(Redis 7.2<br/>缓存 / ZSet / 计数 / 分布式锁)]
+    MQ[[RabbitMQ 3.13<br/>Topic Exchange + DLX]]
+    OSS[MinIO<br/>笔记多图对象存储]
+  end
+
+  WEB -->|HTTPS REST JSON| NGX
+  NGX -->|HTTP 8080| API
+  NGX -->|HTTP 9000 图片代理| OSS
+  API --> DB
+  API --> RD
+  API -->|Publish Event| MQ
+  API --> OSS
+  MQ -->|Consume ACK| WORKER
+  WORKER --> DB
+  WORKER --> RD
+  SCHED --> DB
+  SCHED --> RD

@@ -1,0 +1,21 @@
+sequenceDiagram
+  participant U1 as 并发请求1(同用户)
+  participant U2 as 并发请求2(同用户)
+  participant SVC as InteractionAppService
+  participant DB as MySQL(UK note_id,user_id)
+  participant RD as Redis
+  participant MQ as RabbitMQ
+
+  par 100ms内并发连点
+    U1->>SVC: POST /api/notes/101/like
+    U2->>SVC: POST /api/notes/101/like
+  end
+  SVC->>DB: Req1 INSERT t_note_like (101, 7)
+  DB-->>SVC: Req1 成功 (affected=1)
+  SVC->>DB: Req2 INSERT t_note_like (101, 7)
+  DB--xSVC: Req2 触发 DuplicateKeyException
+  SVC-->>U2: 幂等返回 {liked: true, likeCount: N}
+  SVC->>DB: Req1 UPDATE t_note SET like_count=like_count+1
+  SVC->>RD: ZINCRBY hot:notes +3.0 & DEL note:detail:101 & feed:*
+  SVC->>MQ: Publish DomainEvent(eventId=uuid)
+  SVC-->>U1: 返回 {liked: true, likeCount: N+1}

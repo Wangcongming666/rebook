@@ -1,0 +1,123 @@
+erDiagram
+  T_USER {
+    BIGINT id PK
+    VARCHAR username UK
+    VARCHAR role
+    TINYINT status
+    INT follower_count
+    INT following_count
+  }
+  T_USER_FOLLOW {
+    BIGINT id PK
+    BIGINT follower_id FK
+    BIGINT followee_id FK
+    DATETIME created_at
+  }
+  T_NOTE {
+    BIGINT id PK
+    BIGINT author_id FK
+    VARCHAR title
+    VARCHAR channel
+    VARCHAR status
+    DOUBLE hot_score
+    INT version
+  }
+  T_TOPIC {
+    BIGINT id PK
+    VARCHAR name UK
+    INT note_count
+    DOUBLE hot_score
+  }
+  T_NOTE_TOPIC {
+    BIGINT id PK
+    BIGINT note_id FK
+    BIGINT topic_id FK
+  }
+  T_NOTE_LIKE {
+    BIGINT id PK
+    BIGINT note_id FK
+    BIGINT user_id FK
+    DATETIME created_at
+  }
+  T_FAVORITE_FOLDER {
+    BIGINT id PK
+    BIGINT user_id FK
+    VARCHAR name
+    TINYINT is_public
+    INT item_count
+  }
+  T_NOTE_FAVORITE {
+    BIGINT id PK
+    BIGINT note_id FK
+    BIGINT user_id FK
+    BIGINT folder_id FK
+  }
+  T_COMMENT {
+    BIGINT id PK
+    BIGINT note_id FK
+    BIGINT user_id FK
+    BIGINT parent_id FK
+    BIGINT reply_to_user_id FK
+  }
+  T_REVIEW_RECORD {
+    BIGINT id PK
+    BIGINT note_id FK
+    BIGINT operator_id FK
+    VARCHAR action
+    VARCHAR from_status
+    VARCHAR to_status
+  }
+  T_REPORT {
+    BIGINT id PK
+    BIGINT note_id FK
+    BIGINT reporter_id FK
+    VARCHAR category
+    VARCHAR status
+  }
+  T_NOTIFICATION {
+    BIGINT id PK
+    VARCHAR event_id UK
+    BIGINT sender_id FK
+    BIGINT receiver_id FK
+    VARCHAR type
+    TINYINT is_read
+  }
+  T_DIRECT_MESSAGE {
+    BIGINT id PK
+    BIGINT sender_id FK
+    BIGINT receiver_id FK
+    VARCHAR content
+    TINYINT is_read
+  }
+  T_CREATOR_DAILY_STAT {
+    BIGINT id PK
+    BIGINT creator_id FK
+    DATE stat_date
+    INT view_count
+    INT like_count
+    INT favorite_count
+  }
+
+  T_USER ||--o{ T_NOTE : "author_id 创作"
+  T_USER ||--o{ T_USER_FOLLOW : "follower_id 发起关注"
+  T_USER ||--o{ T_USER_FOLLOW : "followee_id 被关注"
+  T_NOTE ||--o{ T_NOTE_TOPIC : "note_id 关联"
+  T_TOPIC ||--o{ T_NOTE_TOPIC : "topic_id 关联"
+  T_NOTE ||--o{ T_NOTE_LIKE : "note_id 被赞"
+  T_USER ||--o{ T_NOTE_LIKE : "user_id 点赞"
+  T_USER ||--o{ T_FAVORITE_FOLDER : "user_id 创建收藏夹"
+  T_FAVORITE_FOLDER ||--o{ T_NOTE_FAVORITE : "folder_id 收录"
+  T_NOTE ||--o{ T_NOTE_FAVORITE : "note_id 被收藏"
+  T_USER ||--o{ T_NOTE_FAVORITE : "user_id 收藏"
+  T_NOTE ||--o{ T_COMMENT : "note_id 拥有评论"
+  T_USER ||--o{ T_COMMENT : "user_id 发表评论"
+  T_USER ||--o{ T_COMMENT : "reply_to_user_id 被回复"
+  T_NOTE ||--o{ T_REVIEW_RECORD : "note_id 审核轨迹"
+  T_USER ||--o{ T_REVIEW_RECORD : "operator_id 执行审核/提审"
+  T_NOTE ||--o{ T_REPORT : "note_id 被举报"
+  T_USER ||--o{ T_REPORT : "reporter_id 发起举报"
+  T_USER ||--o{ T_NOTIFICATION : "sender_id 触发通知"
+  T_USER ||--o{ T_NOTIFICATION : "receiver_id 接收通知"
+  T_USER ||--o{ T_DIRECT_MESSAGE : "sender_id 发送私信"
+  T_USER ||--o{ T_DIRECT_MESSAGE : "receiver_id 接收私信"
+  T_USER ||--o{ T_CREATOR_DAILY_STAT : "creator_id 日统计汇总"

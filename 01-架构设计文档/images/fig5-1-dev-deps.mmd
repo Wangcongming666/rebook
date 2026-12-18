@@ -1,0 +1,8 @@
+graph TD
+  CTRL[controller 接入层] --> APP[application 应用层]
+  CTRL --> COM[common 公共层]
+  APP --> DOM[domain 领域层]
+  APP --> COM
+  INFRA[infrastructure 基础设施层] --> DOM
+  INFRA --> COM
+  DOM --> COM

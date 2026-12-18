@@ -1,0 +1,22 @@
+graph TD
+  U[浏览器客户端] -->|HTTPS 443| CDN[DNS / Nginx 边缘入口<br/>公网安全域]
+
+  subgraph VPC 内网 - 应用安全域
+    CDN -->|HTTP 8080| APP1[app-node-1<br/>RedNote Backend 实例1]
+    CDN -->|HTTP 8080| APP2[app-node-2<br/>RedNote Backend 实例2]
+  end
+
+  subgraph VPC 内网 - 数据与中间件安全域
+    APP1 --> DBM[(MySQL 8 主库 :3306)]
+    APP2 --> DBM
+    DBM -.主从异步复制.-> DBS[(MySQL 8 从库/备份)]
+    APP1 --> RD[(Redis 7 :6379)]
+    APP2 --> RD
+    APP1 --> MQ[[RabbitMQ 3 :5672]]
+    APP2 --> MQ
+    APP1 --> OSS[MinIO 对象存储 :9000]
+    APP2 --> OSS
+  end
+
+  MON[Prometheus + Grafana<br/>运维监控节点] -.抓取 /actuator/prometheus.-> APP1
+  MON -.抓取.-> APP2

@@ -1,0 +1,82 @@
+package com.rednote.application.analytics;
+
+import com.rednote.common.BizException;
+import com.rednote.common.ErrorCode;
+import com.rednote.domain.analytics.AnalyticsRepository;
+import com.rednote.domain.analytics.AnalyticsRepository.CreatorDailyStat;
+import com.rednote.domain.note.Note;
+import com.rednote.domain.note.NoteRepository;
+import com.rednote.domain.note.NoteStatus;
+import com.rednote.domain.note.Topic;
+import com.rednote.domain.user.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * 创作者与平台数据看板应用服务（C4：直接查询预计算日统计宽表，杜绝循环查库）
+ */
+@Service
+@RequiredArgsConstructor
+public class AnalyticsAppService {
+
+    private final AnalyticsRepository analyticsRepository;
+    private final NoteRepository noteRepository;
+    private final UserRepository userRepository;
+
+    public record CreatorDashboardVO(
+            int totalNotes, int totalViews, int totalLikes, int totalFavorites,
+            List<CreatorDailyStat> dailyTrend,
+            List<Note> topNotes
+    ) {}
+
+    public record PlatformDashboardVO(
+            long totalUsers, long dailyActiveUsers, long totalNotes, long publishedNotes,
+            long pendingNotes, long rejectedNotes, double approvalRate,
+            List<CreatorDailyStat> dailyTrend,
+            List<Topic> hotTopics
+    ) {}
+
+    public CreatorDashboardVO getCreatorDashboard(Long targetCreatorId, Long viewerId, boolean isAdmin, int days) {
+        if (!isAdmin && !targetCreatorId.equals(viewerId)) {
+            throw new BizException(ErrorCode.DATA_SCOPE_DENIED, "仅可查看本人的创作者数据看板");
+        }
+        int safeDays = (days == 30) ? 30 : 7;
+        LocalDate fromDate = LocalDate.now().minusDays(safeDays - 1L);
+        List<CreatorDailyStat> trend = analyticsRepository.findCreatorTrend(targetCreatorId, fromDate);
+        List<Note> topNotes = noteRepository.findTopByAuthor(targetCreatorId, 5);
+
+        int totalViews = trend.stream().mapToInt(CreatorDailyStat::getViewCount).sum();
+        int totalLikes = trend.stream().mapToInt(CreatorDailyStat::getLikeCount).sum();
+        int totalFavs = trend.stream().mapToInt(CreatorDailyStat::getFavoriteCount).sum();
+        int totalNotes = Math.toIntExact(noteRepository.countByAuthor(targetCreatorId));
+        return new CreatorDashboardVO(totalNotes, totalViews, totalLikes, totalFavs, trend, topNotes);
+    }
+
+    public PlatformDashboardVO getPlatformDashboard(int days) {
+        int safeDays = (days == 30) ? 30 : 7;
+        LocalDate today = LocalDate.now();
+        LocalDate fromDate = today.minusDays(safeDays - 1L);
+        long totalUsers = userRepository.countAll();
+        long dailyActiveUsers = analyticsRepository.countDailyActiveUsers(today);
+        long totalNotes = noteRepository.countAll();
+        long published = noteRepository.countByStatus(NoteStatus.PUBLISHED);
+        long pending = noteRepository.countByStatus(NoteStatus.PENDING_REVIEW)
+                + noteRepository.countByStatus(NoteStatus.APPEALING);
+        long rejected = noteRepository.countByStatus(NoteStatus.REJECTED)
+                + noteRepository.countByStatus(NoteStatus.TAKEDOWN);
+        double approvalRate = (published + rejected) == 0 ? 100.0
+                : Math.round((published * 10000.0) / (published + rejected)) / 100.0;
+
+        List<CreatorDailyStat> trend = analyticsRepository.findPlatformDailyTrend(fromDate);
+        List<Topic> hotTopics = noteRepository.findHotTopics(8);
+        return new PlatformDashboardVO(
+                totalUsers, dailyActiveUsers, totalNotes, published, pending, rejected, approvalRate, trend, hotTopics);
+    }
+
+    public void triggerRecompute() {
+        analyticsRepository.recomputeTodayStats();
+    }
+}

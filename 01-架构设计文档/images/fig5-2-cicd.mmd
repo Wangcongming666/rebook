@@ -1,0 +1,6 @@
+graph LR
+  A[git push / PR] --> B[架构分层/质量/部署静态守卫<br/>check-layering & check-quality & deploy-check]
+  B --> C[后端编译与单测<br/>mvn -B test]
+  C --> D[前端类型检查与构建<br/>vue-tsc & vite build]
+  D --> E[Docker 多阶段构建<br/>docker compose build]
+  E --> F[健康检查与部署<br/>/actuator/health]

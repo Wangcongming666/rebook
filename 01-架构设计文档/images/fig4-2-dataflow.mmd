@@ -1,0 +1,10 @@
+flowchart LR
+  U[用户点赞请求] --> API[InteractionAppService]
+  API -->|1. 唯一索引写入/删除| DB1[(MySQL t_note_like & t_note)]
+  API -->|2. 失效缓存并更新热榜ZSet| RD1[(Redis note:detail & hot:notes)]
+  API -->|3. 发布互动事件| MQ[[RabbitMQ rednote.events.exchange]]
+  MQ -->|4. 幂等消费 event_id| W[NotificationConsumer]
+  W -->|5. 写站内信| DB2[(MySQL t_notification)]
+  W -->|6. INCR 未读红点| RD2[(Redis notify:unread:uid)]
+  DB1 -->|7. 每日定时聚合| JOB[AnalyticsScheduler]
+  JOB -->|8. Upsert 日统计宽表| DB3[(MySQL t_creator_daily_stat)]

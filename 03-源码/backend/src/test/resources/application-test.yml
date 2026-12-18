@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    password: test_mysql_placeholder
+  rabbitmq:
+    password: test_rabbitmq_placeholder
+
+rednote:
+  jwt:
+    secret: TestOnlyJwtSecretKeyAtLeast64BytesLongForUnitTestsAndContextCheck!
+  minio:
+    access-key: test_minio_user
+    secret-key: test_minio_secret

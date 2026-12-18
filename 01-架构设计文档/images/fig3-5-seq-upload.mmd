@@ -1,0 +1,13 @@
+sequenceDiagram
+  participant Creator as 创作者
+  participant NC as MediaController
+  participant MS as MediaAppService
+  participant OSS as MinIOAdapter(外部对象存储)
+
+  Creator->>NC: POST /api/media/upload (MultipartFile)
+  NC->>MS: uploadImage(userId, file)
+  MS->>MS: 校验MIME类型(jpg/png/webp/gif/mp4/webm)与大小(≤20MB)
+  MS->>OSS: putObject(bucket="rednote-media", key=uuid)
+  OSS-->>MS: 200 OK (etag, objectUrl)
+  MS-->>NC: MediaUploadVO(url, size)
+  NC-->>Creator: Result.ok(url)

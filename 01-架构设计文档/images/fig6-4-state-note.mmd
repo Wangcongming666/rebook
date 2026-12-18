@@ -1,0 +1,13 @@
+stateDiagram-v2
+  [*] --> DRAFT : 创作者保存草稿
+  DRAFT --> PENDING_REVIEW : 提交发布(机审通过)
+  DRAFT --> REJECTED : 提交发布(命中高危敏感词)
+  PENDING_REVIEW --> PUBLISHED : 管理员审核通过
+  PENDING_REVIEW --> REJECTED : 管理员审核驳回
+  REJECTED --> APPEALING : 创作者提交申诉
+  REJECTED --> DRAFT : 创作者退回修改
+  APPEALING --> PUBLISHED : 管理员复审通过
+  APPEALING --> REJECTED : 管理员复审维持驳回
+  PUBLISHED --> TAKEDOWN : 举报核实违规下架
+  PUBLISHED --> PENDING_REVIEW : 创作者编辑后重审
+  TAKEDOWN --> APPEALING : 创作者申诉下架决定

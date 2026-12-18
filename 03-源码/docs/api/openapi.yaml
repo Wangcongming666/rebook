@@ -1,0 +1,249 @@
+openapi: 3.0.3
+info:
+  title: 红书社区（RedNote）REST API 契约
+  version: 1.1.0
+  description: 覆盖用户认证与权限、图文视频笔记 6 状态机、发现流与热榜、社交互动、内容审核风控、异步通知与私信、数据分析看板 7 大模块全部 44 个 REST 接口（覆盖率 100%）。
+servers:
+  - url: http://localhost:8080
+    description: 本地 / Docker Compose 服务
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Result:
+      type: object
+      properties:
+        code: { type: integer, example: 200 }
+        message: { type: string, example: OK }
+        data: { type: object }
+        timestamp: { type: string, format: date-time }
+security:
+  - bearerAuth: []
+paths:
+  /api/auth/register:
+    post:
+      tags: [1. 用户与认证]
+      summary: 新用户注册（BCrypt 加密并签发 JWT 双令牌）
+      security: []
+      responses: { '200': { description: 成功 } }
+  /api/auth/login:
+    post:
+      tags: [1. 用户与认证]
+      summary: 用户名密码登录
+      security: []
+      responses: { '200': { description: 成功 } }
+  /api/auth/refresh:
+    post:
+      tags: [1. 用户与认证]
+      summary: 使用 RefreshToken 刷新访问令牌
+      security: []
+      responses: { '200': { description: 成功 } }
+  /api/users/me:
+    get:
+      tags: [1. 用户与认证]
+      summary: 获取当前登录用户资料
+      responses: { '200': { description: 成功 } }
+    put:
+      tags: [1. 用户与认证]
+      summary: 更新个人资料（昵称/简介/头像）
+      responses: { '200': { description: 成功 } }
+  /api/users/{id}:
+    get:
+      tags: [1. 用户与认证]
+      summary: 查询指定用户的公开主页资料与关注状态
+      security: []
+      responses: { '200': { description: 成功 } }
+  /api/users/{id}/follow:
+    post:
+      tags: [1. 用户与认证]
+      summary: 关注或取消关注目标用户（异步发关注通知）
+      responses: { '200': { description: 成功 } }
+  /api/users/{id}/followers:
+    get:
+      tags: [1. 用户与认证]
+      summary: 分页查询目标用户的粉丝列表
+      security: []
+      responses: { '200': { description: 成功 } }
+  /api/users/{id}/followees:
+    get:
+      tags: [1. 用户与认证]
+      summary: 分页查询目标用户的关注列表
+      security: []
+      responses: { '200': { description: 成功 } }
+  /api/admin/users:
+    get:
+      tags: [1. 用户与认证]
+      summary: 分页查询全站用户清单（仅 SUPER_ADMIN）
+      responses: { '200': { description: 成功 } }
+  /api/admin/users/{id}:
+    put:
+      tags: [1. 用户与认证]
+      summary: 管理用户角色（USER / REVIEWER）与封禁/解封状态（仅 SUPER_ADMIN）
+      responses: { '200': { description: 成功 } }
+  /api/media/upload:
+    post:
+      tags: [2. 笔记与媒体]
+      summary: 上传笔记图片或短视频至 MinIO 对象存储（单文件 ≤20MB）
+      responses: { '200': { description: 返回媒体访问 URL } }
+  /api/notes:
+    post:
+      tags: [2. 笔记与媒体]
+      summary: 创建图文/视频笔记（保存草稿或直接提交机审/人审）
+      responses: { '200': { description: 返回笔记详情与状态 } }
+  /api/notes/{id}:
+    get:
+      tags: [2. 笔记与媒体]
+      summary: 获取笔记详情（执行多角色行级可见性校验与缓存三问防护）
+      security: []
+      responses: { '200': { description: 成功 } }
+    put:
+      tags: [2. 笔记与媒体]
+      summary: 编辑本人笔记（乐观锁防并发覆盖）
+      responses: { '200': { description: 成功 } }
+    delete:
+      tags: [2. 笔记与媒体]
+      summary: 删除笔记（本人、REVIEWER 或 SUPER_ADMIN）
+      responses: { '200': { description: 成功 } }
+  /api/notes/{id}/submit:
+    post:
+      tags: [2. 笔记与媒体]
+      summary: 将草稿提交审核（DRAFT -> PENDING_REVIEW / REJECTED）
+      responses: { '200': { description: 成功 } }
+  /api/notes/{id}/appeal:
+    post:
+      tags: [2. 笔记与媒体]
+      summary: 对驳回/下架笔记发起申诉（-> APPEALING）
+      responses: { '200': { description: 成功 } }
+  /api/notes/mine:
+    get:
+      tags: [2. 笔记与媒体]
+      summary: 分页查询本人全状态笔记列表
+      responses: { '200': { description: 成功 } }
+  /api/feed/discover:
+    get:
+      tags: [3. 发现流与检索]
+      summary: 双列瀑布流热度推荐（Redis 缓存 + 热榜 ZSet）、频道筛选、话题聚合与关键词搜索
+      security: []
+      responses: { '200': { description: 分页笔记卡片 } }
+  /api/feed/following:
+    get:
+      tags: [3. 发现流与检索]
+      summary: 已关注创作者动态流
+      responses: { '200': { description: 分页笔记卡片 } }
+  /api/feed/topics/hot:
+    get:
+      tags: [3. 发现流与检索]
+      summary: 热门话题排行榜（Redis 随机 TTL 缓存）
+      security: []
+      responses: { '200': { description: 话题列表 } }
+  /api/notes/{id}/like:
+    post:
+      tags: [4. 社交互动]
+      summary: 点赞/取消点赞（唯一索引并发防重 + 热榜加分 + MQ 异步通知）
+      responses: { '200': { description: 成功 } }
+  /api/notes/{id}/favorite:
+    post:
+      tags: [4. 社交互动]
+      summary: 收藏/取消收藏至指定或默认收藏夹
+      responses: { '200': { description: 成功 } }
+  /api/favorites/folders:
+    get:
+      tags: [4. 社交互动]
+      summary: 查询我的收藏夹列表
+      responses: { '200': { description: 成功 } }
+    post:
+      tags: [4. 社交互动]
+      summary: 新建自定义收藏夹
+      responses: { '200': { description: 成功 } }
+  /api/notes/{id}/comments:
+    get:
+      tags: [4. 社交互动]
+      summary: 查询笔记两级嵌套评论树
+      security: []
+      responses: { '200': { description: 成功 } }
+    post:
+      tags: [4. 社交互动]
+      summary: 发表评论或回复（敏感词过滤 + 热榜加分 + MQ 通知）
+      responses: { '200': { description: 成功 } }
+  /api/notes/{id}/report:
+    post:
+      tags: [4. 社交互动]
+      summary: 提交违规内容举报工单
+      responses: { '200': { description: 成功 } }
+  /api/admin/reviews/pending:
+    get:
+      tags: [5. 内容审核风控]
+      summary: 获取待审核与申诉复审队列（REVIEWER / SUPER_ADMIN）
+      responses: { '200': { description: 成功 } }
+  /api/admin/reviews/{noteId}:
+    post:
+      tags: [5. 内容审核风控]
+      summary: 执行审核决定（APPROVE / REJECT / TAKEDOWN，触发状态机与 MQ 通知）
+      responses: { '200': { description: 成功 } }
+  /api/admin/reports:
+    get:
+      tags: [5. 内容审核风控]
+      summary: 获取违规举报工单列表（REVIEWER / SUPER_ADMIN）
+      responses: { '200': { description: 成功 } }
+  /api/admin/reports/{reportId}/handle:
+    post:
+      tags: [5. 内容审核风控]
+      summary: 处置举报工单（DISMISS / TAKEDOWN）
+      responses: { '200': { description: 成功 } }
+  /api/notifications:
+    get:
+      tags: [6. 异步通知与私信]
+      summary: 分页查询我的站内消息
+      responses: { '200': { description: 成功 } }
+  /api/notifications/unread-count:
+    get:
+      tags: [6. 异步通知与私信]
+      summary: 获取 Redis 缓存未读红点数
+      responses: { '200': { description: 成功 } }
+  /api/notifications/{id}/read:
+    put:
+      tags: [6. 异步通知与私信]
+      summary: 标记单条消息已读
+      responses: { '200': { description: 成功 } }
+  /api/notifications/read-all:
+    put:
+      tags: [6. 异步通知与私信]
+      summary: 一键全部标为已读
+      responses: { '200': { description: 成功 } }
+  /api/messages/conversations:
+    get:
+      tags: [6. 异步通知与私信]
+      summary: 查询当前用户的 1 对 1 私信会话列表与未读数
+      responses: { '200': { description: 成功 } }
+  /api/messages/contacts:
+    get:
+      tags: [6. 异步通知与私信]
+      summary: 查询可发起私信的社区联系人列表
+      responses: { '200': { description: 成功 } }
+  /api/messages/{peerId}:
+    get:
+      tags: [6. 异步通知与私信]
+      summary: 查询与指定用户的私信聊天记录并标记对方消息已读
+      responses: { '200': { description: 成功 } }
+    post:
+      tags: [6. 异步通知与私信]
+      summary: 向指定用户发送 1 对 1 私信消息
+      responses: { '200': { description: 成功 } }
+  /api/analytics/creator:
+    get:
+      tags: [7. 数据统计看板]
+      summary: 创作者近 7/30 日趋势、全量笔记计数与爆款排行（行级权限隔离 + 预计算宽表）
+      responses: { '200': { description: 成功 } }
+  /api/analytics/platform:
+    get:
+      tags: [7. 数据统计看板]
+      summary: 平台运营总览（含 DAU）、审核通过率与热门话题统计（仅 SUPER_ADMIN）
+      responses: { '200': { description: 成功 } }
+  /api/analytics/recompute:
+    post:
+      tags: [7. 数据统计看板]
+      summary: 手动触发当日日统计宽表预计算（仅 SUPER_ADMIN）
+      responses: { '200': { description: 成功 } }

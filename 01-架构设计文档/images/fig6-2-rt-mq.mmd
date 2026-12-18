@@ -1,0 +1,26 @@
+sequenceDiagram
+  participant MQ as rednote.notify.queue
+  participant RI as Spring AMQP RetryInterceptor
+  participant C as NotificationConsumer
+  participant DB as MySQL(t_notification)
+  participant RD as Redis(未读红点)
+  participant DLQ as rednote.notify.dlq
+
+  MQ->>RI: Deliver Event(eventId="e-991")
+  RI->>C: onEvent(event)
+  alt 非法毒丸消息(缺 eventId / receiverId)
+    C--xRI: throw AmqpRejectAndDontRequeueException
+    RI->>DLQ: 直接拒绝不重入队，经 DLX 路由死信队列
+  else 数据库短暂抖动失败
+    C->>DB: INSERT t_notification (UK event_id)
+    DB--xC: RuntimeException / DataAccessException
+    C--xRI: 抛出异常触发指数退避重试(1s -> 2s -> 4s, 共3次)
+    RI->>DLQ: 重试耗尽由 RejectAndDontRequeueRecoverer 路由死信队列
+  else 重复投递(event_id 已存在)
+    C->>DB: saveIdempotent() 返回 false
+    C-->>RI: 幂等跳过，不递增未读数，自动 ACK
+  else 正常首次落库
+    C->>DB: saveIdempotent() 返回 true
+    C->>RD: INCR rednote:notify:unread:{receiverId} (TTL 24h)
+    C-->>RI: 消费成功，自动 ACK
+  end

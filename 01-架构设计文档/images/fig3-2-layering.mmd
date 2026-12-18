@@ -1,0 +1,8 @@
+graph TD
+  C[接入层 controller<br/>参数校验 / 路由 / Result包装] --> A[应用层 application<br/>用例编排 / @Transactional / 事件发布]
+  C --> CM[公共层 common<br/>Result / BizException / 常量]
+  A --> D[领域层 domain<br/>实体 / 状态机 / 领域服务 / Repository接口]
+  A --> CM
+  I[基础设施层 infrastructure<br/>MyBatis-Plus / RepositoryImpl / Redis / MQ / MinIO] -.实现接口.-> D
+  I --> CM
+  D --> CM

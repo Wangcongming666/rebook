@@ -1,0 +1,26 @@
+sequenceDiagram
+  participant T1 as 请求线程A
+  participant T2 as 请求线程B
+  participant NS as NoteAppService
+  participant RD as RedisCacheAdapter
+  participant DB as MySQL(t_note)
+
+  T1->>RD: GET rednote:note:detail:88
+  T2->>RD: GET rednote:note:detail:88
+  RD-->>T1: nil (热点Key刚好过期)
+  RD-->>T2: nil
+  T1->>RD: SET rednote:lock:note:detail:88 1 NX PX 3000
+  RD-->>T1: true (抢锁成功)
+  T2->>RD: SET rednote:lock:note:detail:88 1 NX PX 3000
+  RD-->>T2: false (未抢到锁，直接降级兜底查询，不覆盖缓存)
+  T1->>RD: Double-Check GET rednote:note:detail:88
+  T1->>DB: SELECT * FROM t_note WHERE id=88
+  alt 笔记不存在(防缓存穿透)
+    DB-->>T1: empty
+    T1->>RD: SET rednote:note:detail:88 "__NULL__" EX 60
+  else 已发布笔记存在(防缓存雪崩)
+    DB-->>T1: Note 数据
+    T1->>RD: SETEX rednote:note:detail:88 (300 + rand 0~60s) JSON
+  end
+  T1->>RD: DEL rednote:lock:note:detail:88
+  NS-->>T1: 返回 NoteDetailVO (并更新热榜 ZSet 浏览分)

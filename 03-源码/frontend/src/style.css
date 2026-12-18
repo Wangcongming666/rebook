@@ -1,0 +1,85 @@
+:root {
+  --xhs-red: #ff2442;
+  --xhs-red-hover: #e51d38;
+  --xhs-sidebar-bg: #ffffff;
+  --xhs-bg: #ffffff;
+  --xhs-surface: #f5f5f5;
+  --xhs-surface-hover: #ececec;
+  --xhs-card-rim: rgba(0, 0, 0, 0.06);
+  --xhs-border: rgba(0, 0, 0, 0.08);
+  --xhs-text: #222222;
+  --xhs-text-secondary: #555555;
+  --xhs-muted: #8a8a8e;
+  --xhs-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+}
+
+html.dark {
+  --xhs-sidebar-bg: #111111;
+  --xhs-bg: #18181a;
+  --xhs-surface: #232326;
+  --xhs-surface-hover: #2c2c30;
+  --xhs-card-rim: rgba(255, 255, 255, 0.08);
+  --xhs-border: rgba(255, 255, 255, 0.08);
+  --xhs-text: #f1f1f3;
+  --xhs-text-secondary: #c9c9cf;
+  --xhs-muted: #8e8e93;
+  --xhs-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --el-bg-color: #1e1e21;
+  --el-bg-color-overlay: #232326;
+  --el-fill-color-blank: #232326;
+  --el-border-color: rgba(255, 255, 255, 0.1);
+  --el-border-color-lighter: rgba(255, 255, 255, 0.08);
+  --el-color-danger: #ff2442;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  background: var(--xhs-bg);
+  color: var(--xhs-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.xhs-pill-btn {
+  border-radius: 999px !important;
+}
+
+.note-modal .el-dialog__header {
+  display: none;
+}
+.note-modal .el-dialog__body {
+  padding: 0 !important;
+}
+.note-modal {
+  border-radius: 20px !important;
+  overflow: hidden;
+  padding: 0 !important;
+  background: var(--xhs-sidebar-bg) !important;
+  border: 1px solid var(--xhs-border);
+}
+
+@media (max-width: 768px) {
+  .el-dialog.note-modal {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    box-shadow: none !important;
+  }
+  .el-dialog.note-modal .el-dialog__body {
+    height: 100%;
+    padding: 0 !important;
+  }
+  .el-dialog:not(.note-modal) {
+    max-width: 92vw !important;
+  }
+}
