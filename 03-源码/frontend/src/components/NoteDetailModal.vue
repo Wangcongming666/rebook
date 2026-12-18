@@ -10,16 +10,24 @@
         <!-- 视频作品自动渲染原生高清播放器 -->
         <div v-if="videoUrl" class="video-wrap">
           <video
+            v-if="!videoError"
             :key="videoUrl"
             :src="videoUrl"
             :poster="detail.coverUrl"
             class="main-video"
             controls
             autoplay
+            muted
             playsinline
+            preload="metadata"
             loop
+            @error="videoError = true"
           />
-          <span class="media-pill">🎬 视频作品</span>
+          <div v-else class="video-fallback">
+            <img v-if="detail.coverUrl" :src="detail.coverUrl" class="main-img" alt="cover" />
+            <div class="video-fallback-tip">视频源暂时无法加载，请检查链接或稍后重试</div>
+          </div>
+          <span class="media-pill video-pill">🎬 视频作品</span>
         </div>
 
         <!-- 多图图文笔记轮播器 -->
@@ -204,6 +212,7 @@ function goDmAuthor() {
 const visible = ref(false)
 const detail = ref<any>(null)
 const activeIdx = ref(0)
+const videoError = ref(false)
 const videoUrl = computed(() => {
   const urls: string[] = detail.value?.imageUrls || []
   return urls.find((u) => /\.(mp4|webm|mov)(\?|$)/i.test(u)) || ''
@@ -275,6 +284,7 @@ function formatRelativeTime(input: string | number[] | null | undefined): string
 watch(() => props.noteId, async (id) => {
   if (!id) return
   visible.value = true
+  videoError.value = false
   try {
     const d: any = await http.get(`/notes/${id}`)
     detail.value = d
@@ -429,6 +439,34 @@ async function submitReport() {
   font-size: 12px;
   padding: 4px 10px;
   border-radius: 999px;
+}
+
+.media-pill.video-pill {
+  left: 14px;
+  right: auto;
+  pointer-events: none;
+}
+
+.video-fallback {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.video-fallback-tip {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 13px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  white-space: nowrap;
 }
 
 .nav-arrow {

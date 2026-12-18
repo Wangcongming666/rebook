@@ -86,7 +86,7 @@ public class SeedDataInitializer implements CommandLineRunner {
         seedNote(creator.getId(), "【视频Vlog】春日花园慢镜头｜60 秒治愈系自然白噪音",
                 "戴上耳机看这段微距花开视频 🌸\n最近赶项目压力有点大，周末去植物园拍了一段延时和慢镜头，阳光洒在花瓣上的瞬间真的太治愈了！建议点开声音循环播放，祝刷到的每一位小红薯今天都有好心情～",
                 List.of(
-                        "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+                        "/media/flower.mp4",
                         "https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=800&auto=format&fit=crop"
                 ),
                 "视频", NoteStatus.PUBLISHED, 3120, 428, 315, 64, List.of(1L));
@@ -94,7 +94,7 @@ public class SeedDataInitializer implements CommandLineRunner {
         seedNote(creator.getId(), "【视频实拍】海边日落与浪花延时｜下班后看一眼瞬间解压",
                 "把周末在海边录到的绝美橘子海日落分享给大家 🌊🌅\n没有任何滤镜，原片直出！录视频的时候海风特别温柔，感觉一整周的疲惫都被海浪卷走了。评论区告诉我你最想和谁一起看海？",
                 List.of(
-                        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+                        "/media/sunset-ocean.mp4",
                         "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&auto=format&fit=crop"
                 ),
                 "视频", NoteStatus.PUBLISHED, 2890, 386, 290, 58, List.of(1L));

@@ -761,7 +761,7 @@ const form = reactive({
 
 function fillDemoMedia() {
   if (postType.value === 'video') {
-    videoUrl.value = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'
+    videoUrl.value = '/media/flower.mp4'
     videoPoster.value = 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=800&auto=format&fit=crop'
     form.channel = '视频'
     if (!topicsText.value) topicsText.value = '日常记录, 短视频'
